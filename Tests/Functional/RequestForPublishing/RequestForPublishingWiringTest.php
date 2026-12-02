@@ -17,6 +17,7 @@ use Sulu\Bundle\AutomationBundle\RequestForPublishing\PublishAtRequestDataValida
 use Sulu\Bundle\AutomationBundle\RequestForPublishing\PublishAtResourceResolver;
 use Sulu\Bundle\TestBundle\Testing\SuluTestCase;
 use Sulu\Content\Application\WorkflowTransitionRequest\Action\WorkflowTransitionRequestActionRegistryInterface;
+use Sulu\Content\Application\WorkflowTransitionRequest\Event\WorkflowTransitionRequestSubmittingEvent;
 
 /**
  * The bundle does not autoconfigure, so what the core finds of it is only what its own config registers.
@@ -62,10 +63,10 @@ class RequestForPublishingWiringTest extends SuluTestCase
         $this->assertStringContainsString('"required":["publishAt"]', $schema);
     }
 
-    public function testTheRequestDataIsValidatedBeforeTheCoreStoresIt(): void
+    public function testTheRequestDataIsValidatedBeforeTheRequestOpens(): void
     {
         $listeners = $this->getContainer()->get('event_dispatcher')
-            ->getListeners('workflow.content_workflow.transition.request_for_review');
+            ->getListeners(WorkflowTransitionRequestSubmittingEvent::class);
 
         $validators = \array_filter($listeners, static fn ($listener) => \is_object($listener[0] ?? null) && $listener[0] instanceof PublishAtRequestDataValidator);
 
