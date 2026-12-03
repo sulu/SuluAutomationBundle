@@ -48,4 +48,13 @@ class PublishAtTargetsTest extends TestCase
 
         (new PublishAtTargets())->getHandlerClass('products');
     }
+
+    public function testFindsTheResourceKeyOfAPublishHandler(): void
+    {
+        $targets = new PublishAtTargets();
+
+        $this->assertSame('pages', $targets->findResourceKey(PagePublishTaskHandler::class));
+        $this->assertSame('snippets', $targets->findResourceKey(SnippetPublishTaskHandler::class));
+        $this->assertNull($targets->findResourceKey('Other\\Handler'));
+    }
 }
