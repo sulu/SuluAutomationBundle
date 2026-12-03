@@ -27,20 +27,27 @@ class PublishAtSaveToolbarActionSerializationTest extends SuluTestCase
         $securityChecker->method('hasPermission')->willReturn(true);
 
         $toolbarActions = (new PublishAtSaveToolbarActionProvider($securityChecker))->getToolbarActions(Page::class);
-        $this->assertCount(1, $toolbarActions);
+        $this->assertCount(2, $toolbarActions);
 
-        /** @var array{type: string, options: array<string, mixed>} $serialized */
-        $serialized = \json_decode(
-            $this->getContainer()->get('jms_serializer')->serialize($toolbarActions[0], 'json'),
+        $serialize = fn (int $index) => \json_decode(
+            $this->getContainer()->get('jms_serializer')->serialize($toolbarActions[$index], 'json'),
             true,
             512,
             \JSON_THROW_ON_ERROR
         );
 
-        $this->assertSame('sulu_admin.save_and_create', $serialized['type']);
-        $this->assertSame('Publish at', $serialized['options']['label']);
-        $this->assertSame('Publish at', $serialized['options']['title']);
-        $this->assertSame('sulu_automation_publish_at', $serialized['options']['formKey']);
-        $this->assertSame('(!_permissions || _permissions.edit)', $serialized['options']['visible_condition']);
+        /** @var array{type: string, options: array<string, mixed>} $saveAndPublishAt */
+        $saveAndPublishAt = $serialize(0);
+        /** @var array{type: string, options: array<string, mixed>} $publishAt */
+        $publishAt = $serialize(1);
+
+        $this->assertSame('sulu_admin.save_and_create', $saveAndPublishAt['type']);
+        $this->assertSame('Save and publish at', $saveAndPublishAt['options']['label']);
+        $this->assertSame('Publish at', $saveAndPublishAt['options']['title']);
+        $this->assertSame('sulu_automation_publish_at', $saveAndPublishAt['options']['formKey']);
+        $this->assertSame('(!_permissions || _permissions.edit)', $saveAndPublishAt['options']['visible_condition']);
+        $this->assertSame('Publish at', $publishAt['options']['label']);
+        $this->assertFalse($publishAt['options']['save']);
+        $this->assertSame('schedule', $publishAt['options']['publishDateField']);
     }
 }

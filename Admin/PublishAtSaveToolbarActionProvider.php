@@ -18,13 +18,15 @@ use Sulu\Bundle\AutomationBundle\TaskHandler\PagePublishTaskHandler;
 use Sulu\Bundle\AutomationBundle\TaskHandler\SnippetPublishTaskHandler;
 use Sulu\Component\Security\Authorization\PermissionTypes;
 use Sulu\Component\Security\Authorization\SecurityCheckerInterface;
+use Sulu\Content\Infrastructure\Sulu\Admin\ContentViewBuilderFactory;
 use Sulu\Content\Infrastructure\Sulu\Admin\SaveToolbarActionProviderInterface;
 use Sulu\Page\Domain\Model\PageInterface;
 use Sulu\Snippet\Domain\Model\SnippetInterface;
 
 /**
- * Adds "Publish at" to the save dropdown, which saves the content and schedules its publish, replacing a planned one.
- * The core hides it while a request for publishing is open.
+ * Adds "Save and publish at" and "Publish at" to the save dropdown. Both schedule the publish of the content, replacing
+ * a planned one, the first saves the content before. They sit behind "Save and publish" and "Publish". A date that
+ * is not in the future publishes at once. The core hides them while a request for publishing is open.
  */
 final class PublishAtSaveToolbarActionProvider implements SaveToolbarActionProviderInterface
 {
@@ -50,20 +52,50 @@ final class PublishAtSaveToolbarActionProvider implements SaveToolbarActionProvi
             }
 
             return [
-                new SaveAndCreateToolbarAction(
-                    label: 'sulu_automation.publish_at',
-                    title: 'sulu_automation.publish_at',
-                    formKey: 'sulu_automation_publish_at',
-                    resourceKey: 'tasks',
-                    idParameter: 'entityId',
-                    data: ['handlerClass' => $handlerClass, 'replacePlanned' => true],
-                    parameters: ['entityClass' => $entityInterface],
-                    visibleCondition: '(!_permissions || _permissions.edit)',
-                    permission: PermissionTypes::LIVE,
+                $this->createEntry(
+                    'sulu_automation.save_publish_at',
+                    $handlerClass,
+                    $entityInterface,
+                    true,
+                    '(!_permissions || _permissions.edit)',
+                    ContentViewBuilderFactory::ENTRY_SAVE_PUBLISH,
+                ),
+                $this->createEntry(
+                    'sulu_automation.publish_at',
+                    $handlerClass,
+                    $entityInterface,
+                    false,
+                    null,
+                    ContentViewBuilderFactory::ENTRY_PUBLISH,
                 ),
             ];
         }
 
         return [];
+    }
+
+    private function createEntry(
+        string $label,
+        string $handlerClass,
+        string $entityInterface,
+        bool $save,
+        ?string $visibleCondition,
+        string $after,
+    ): SaveAndCreateToolbarAction {
+        $entry = new SaveAndCreateToolbarAction(
+            label: $label,
+            title: 'sulu_automation.publish_at',
+            formKey: 'sulu_automation_publish_at',
+            resourceKey: 'tasks',
+            idParameter: 'entityId',
+            data: ['handlerClass' => $handlerClass, 'replacePlanned' => true],
+            parameters: ['entityClass' => $entityInterface],
+            visibleCondition: $visibleCondition,
+            permission: PermissionTypes::LIVE,
+            save: $save,
+            publishDateField: 'schedule',
+        );
+
+        return $entry->withOptions([...$entry->getOptions(), 'after' => $after]);
     }
 }
