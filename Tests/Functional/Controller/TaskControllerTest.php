@@ -330,7 +330,7 @@ class TaskControllerTest extends SuluTestCase
         $this->assertSame('planned', $this->getStatus($created['id']));
     }
 
-    public function testPostWithTheMarkerRefusesADateInThePastAndKeepsThePlannedTasks(): void
+    public function testPostWithTheMarkerTakesADateInThePastLikeAnyOther(): void
     {
         $planned = $this->testPost();
 
@@ -344,8 +344,8 @@ class TaskControllerTest extends SuluTestCase
             ]
         );
 
-        $this->assertHttpStatusCode(400, $this->client->getResponse());
-        $this->assertSame('planned', $this->getStatus($planned['id']));
+        $this->assertHttpStatusCode(200, $this->client->getResponse());
+        $this->assertSame('aborted', $this->getStatus($planned['id']));
     }
 
     public function testPostWithoutTheMarkerStillTakesADateInThePast(): void
