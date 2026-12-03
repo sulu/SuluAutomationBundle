@@ -18,8 +18,9 @@ use Symfony\Component\Security\Core\User\UserInterface;
 
 /**
  * Schedules the publish task once the last approval or check approves a request. The task belongs to the logged-in
- * user, whose permission is checked again when it runs. Without a user, a future date or the permission, nothing is
- * scheduled and the footer action remains. A listener must not fail the approval, so a refusal is no error.
+ * user, whose permission is checked again when it runs. Without a user or the permission nothing is scheduled and
+ * the footer action remains. With a date that has passed nothing is scheduled either, because the approval publishes
+ * at once. A listener must not fail the approval, so a refusal is no error.
  */
 final class PublishAtScheduler
 {

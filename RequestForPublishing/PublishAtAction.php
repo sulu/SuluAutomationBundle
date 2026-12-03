@@ -82,7 +82,8 @@ class PublishAtAction implements WorkflowTransitionRequestActionInterface
     }
 
     /**
-     * No other publish until the date. After it the action refuses the date, so the plain publish has to work again.
+     * No other publish until the date. From the date on the approval takes the plain publish, so a date that has
+     * passed by the time of the approval publishes at once.
      */
     public function replacesPublish(WorkflowTransitionRequest $request): bool
     {
@@ -128,7 +129,7 @@ class PublishAtAction implements WorkflowTransitionRequestActionInterface
 
         $publishAt = $this->getPublishAt($request);
 
-        // execute() refuses a past date, so offering the action would fail the approval
+        // a date that has passed plans no task, the plain publish of the approval takes over
         if (null === $publishAt || $publishAt <= ($this->now ?? new \DateTimeImmutable())) {
             return false;
         }
@@ -171,7 +172,7 @@ class PublishAtAction implements WorkflowTransitionRequestActionInterface
         }
 
         if ($publishAt <= ($this->now ?? new \DateTimeImmutable())) {
-            throw new BadRequestHttpException('The date to publish at lies in the past.');
+            throw new BadRequestHttpException('The date to publish at lies in the past, publish the content instead.');
         }
 
         $resourceKey = $request->getResourceKey();
