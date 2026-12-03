@@ -19,14 +19,8 @@ jobs:
             fail-fast: false
             matrix:
                 include:
-                    - php-version: '8.2'
+                    - php-version: '8.4'
                       dependency-versions: 'lowest'
-
-                    - php-version: '8.2'
-                      dependency-versions: 'highest'
-
-                    - php-version: '8.3'
-                      dependency-versions: 'highest'
 
                     - php-version: '8.4'
                       dependency-versions: 'highest'
@@ -92,7 +86,7 @@ jobs:
             - name: Install and configure PHP
               uses: shivammathur/setup-php@v2
               with:
-                  php-version: 8.3
+                  php-version: 8.4
                   extensions: 'mysql, gd'
                   tools: composer:v2
 
