@@ -208,6 +208,8 @@ return static function(ContainerConfigurator $container) {
             service('request_stack'),
             service('sulu_activity.domain_event_collector'),
             service('sulu_automation.request_for_publishing.resource_resolver'),
+            null,
+            service('task.handler.factory'),
         ])
         ->tag('sulu_content.workflow_transition_request_action')
         ->tag('sulu.context', ['context' => 'admin']);

@@ -22,6 +22,7 @@ use Sulu\Bundle\AutomationBundle\RequestForPublishing\PublishAtTargets;
 use Sulu\Bundle\AutomationBundle\Security\TaskPermissionChecker;
 use Sulu\Bundle\AutomationBundle\Tasks\Manager\TaskManagerInterface;
 use Sulu\Bundle\AutomationBundle\Tasks\Model\TaskRepositoryInterface;
+use Sulu\Component\Security\Authentication\UserInterface as SuluUserInterface;
 use Sulu\Content\Application\RequestWorkflow\WorkflowTransitionRequestStatusResolverInterface;
 use Sulu\Content\Application\WorkflowTransitionRequest\Event\WorkflowTransitionRequestActionEvent;
 use Sulu\Content\Domain\Model\WorkflowTransitionRequest\WorkflowTransitionRequest;
@@ -127,10 +128,41 @@ class PublishAtSchedulerTest extends TestCase
         );
     }
 
-    private function createScheduler($action, bool $user = true, bool $wrapped = true): PublishAtScheduler
+    public function testPublishesAtOnceInsteadOfSchedulingWhenTheDateHasPassed(): void
     {
+        $action = $this->prophesize(PublishAtAction::class);
+        $action->isDue(Argument::type(WorkflowTransitionRequest::class))->willReturn(true);
+        $action->publishNow(Argument::type(WorkflowTransitionRequest::class), 7)->shouldBeCalledOnce();
+        $action->execute(Argument::any())->shouldNotBeCalled();
+
+        $this->createScheduler($action, suluUserId: 7)($this->createEvent(WorkflowTransitionRequestActionEvent::APPROVED));
+    }
+
+    public function testDoesNotFailTheApprovalWhenThePublishAtOnceFails(): void
+    {
+        $action = $this->prophesize(PublishAtAction::class);
+        $action->isDue(Argument::type(WorkflowTransitionRequest::class))->willReturn(true);
+        $action->publishNow(Argument::type(WorkflowTransitionRequest::class), 7)->willThrow(new \RuntimeException('not ready'));
+
+        $this->createScheduler($action, suluUserId: 7)($this->createEvent(WorkflowTransitionRequestActionEvent::APPROVED));
+
+        $this->addToAssertionCount(1);
+    }
+
+    private function createScheduler($action, bool $user = true, bool $wrapped = true, ?int $suluUserId = null): PublishAtScheduler
+    {
+        if ($wrapped) {
+            $action->isDue(Argument::any())->willReturn(false);
+        }
+
         $token = $this->prophesize(TokenInterface::class);
-        $token->getUser()->willReturn($user ? $this->prophesize(UserInterface::class)->reveal() : null);
+        if (null !== $suluUserId) {
+            $suluUser = $this->prophesize(SuluUserInterface::class);
+            $suluUser->getId()->willReturn($suluUserId);
+            $token->getUser()->willReturn($suluUser->reveal());
+        } else {
+            $token->getUser()->willReturn($user ? $this->prophesize(UserInterface::class)->reveal() : null);
+        }
         $tokenStorage = $this->prophesize(TokenStorageInterface::class);
         $tokenStorage->getToken()->willReturn($token->reveal());
 
