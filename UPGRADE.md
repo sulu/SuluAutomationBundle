@@ -6,8 +6,8 @@
 
 The bundle requires Sulu 3.1. It adds a switch "Publish automatically" and a date to the form of the request. With the switch on,
 the publish task is scheduled for that date as soon as the request is approved, for the user who gives the last approval and
-only if that user has the permission `live`. The date is required. A date that has passed schedules no task, the plain
-publish of the approval works then. Until the date has passed, the content can only be published through the task,
+only if that user has the permission `live`. The date is required. A date that has passed schedules no task. The approval publishes
+the content at once for the approving user instead. If that fails, the plain publish stays. Until the date has passed, the content can only be published through the task,
 so the plain publish buttons are hidden and the workflow refuses a publish by a user. The banner of the form tells that the
 publish is scheduled. Cancelling the request or publishing the content by hand aborts the task. It stays in the list with
 the status aborted. The action `publish_at` in the footer of the review overlay stays as the way to schedule by hand when
