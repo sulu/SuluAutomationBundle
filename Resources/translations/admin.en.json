@@ -18,5 +18,7 @@
   "sulu_activity.description.articles.publish_scheduled": "{userFullName} has scheduled the publication of the article \"{resourceTitle}\"",
   "sulu_activity.description.snippets.publish_scheduled": "{userFullName} has scheduled the publication of the snippet \"{resourceTitle}\"",
   "sulu_automation.publish_at": "Publish at",
-  "sulu_automation.publish_at_schedule": "Date and time"
+  "sulu_automation.publish_at_schedule": "Date and time",
+  "sulu_automation.publish_at_required": "Choose the date to publish at, or switch off \"Publish automatically\".",
+  "sulu_automation.publish_at_in_past": "Choose a date in the future, or switch off \"Publish automatically\"."
 }

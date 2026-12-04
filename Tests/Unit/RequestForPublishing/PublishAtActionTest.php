@@ -28,6 +28,7 @@ use Sulu\Bundle\AutomationBundle\Tasks\Model\TaskRepositoryInterface;
 use Sulu\Component\Security\Authorization\PermissionTypes;
 use Sulu\Content\Application\RequestWorkflow\WorkflowTransitionRequestStatusResolverInterface;
 use Sulu\Content\Domain\Model\WorkflowTransitionRequest\WorkflowTransitionRequest;
+use Sulu\Content\Domain\Value\WorkflowTransitionRequest\WorkflowTransitionRequestPlaceEnum;
 use Sulu\Content\Domain\Value\WorkflowTransitionRequest\WorkflowTransitionRequestStatusEnum;
 use Sulu\Page\Domain\Model\PageInterface;
 use Symfony\Component\HttpFoundation\Request;
@@ -289,7 +290,7 @@ class PublishAtActionTest extends TestCase
      */
     private function createRequest(string $resourceKey = 'pages', ?array $data = null, ?string $taskId = null): WorkflowTransitionRequest
     {
-        $request = new WorkflowTransitionRequest($resourceKey, 'page-uuid', 'en', 'review');
+        $request = new WorkflowTransitionRequest($resourceKey, 'page-uuid', 'en', 'review', WorkflowTransitionRequestPlaceEnum::OPEN);
         $data ??= ['publishAutomatically' => true, 'publishAt' => '2026-12-01T10:00:00+00:00'];
         if (null !== $taskId) {
             $data['publishAtTaskId'] = $taskId;
