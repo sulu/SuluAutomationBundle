@@ -144,31 +144,26 @@ class TaskController extends AbstractRestController implements SecuredController
         $listBuilder->addSelectField($fieldDescriptors['handlerClass']);
         $listBuilder->addSelectField($fieldDescriptors['taskId']);
 
-        /** @var string|null $entityClass */
         $entityClass = $request->query->getString('entityClass');
         if ($entityClass) {
             $listBuilder->where($fieldDescriptors['entityClass'], $entityClass);
         }
 
-        /** @var string|null $entityId */
         $entityId = $request->query->getString('entityId');
         if ($entityId) {
             $listBuilder->where($fieldDescriptors['entityId'], $entityId);
         }
 
-        /** @var string|null $locale */
         $locale = $request->query->getString('locale');
         if ($locale) {
             $listBuilder->where($fieldDescriptors['locale'], $locale);
         }
 
-        /** @var string|null $handlerClasses */
         $handlerClasses = $request->query->getString('handlerClass');
         if ($handlerClasses) {
             $listBuilder->in($fieldDescriptors['handlerClass'], \explode(',', $handlerClasses));
         }
 
-        /** @var string|null $schedule */
         $schedule = $request->query->getString('schedule');
         if ($schedule && \array_key_exists($schedule, self::$scheduleComparators)
         ) {
@@ -187,7 +182,6 @@ class TaskController extends AbstractRestController implements SecuredController
      */
     private function executeListBuilder(array $fieldDescriptors, Request $request, ListBuilderInterface $listBuilder): array
     {
-        /** @var string|null $idsParameter */
         $idsParameter = $request->query->getString('ids');
         if (!$idsParameter) {
             return $listBuilder->execute();

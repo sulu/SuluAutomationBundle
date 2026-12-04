@@ -1,11 +1,91 @@
 parameters:
 	ignoreErrors:
 		-
-			message: "#^Method Sulu\\\\Bundle\\\\AutomationBundle\\\\Admin\\\\View\\\\AutomationViewBuilderFactoryInterface\\:\\:createTaskListViewBuilder\\(\\) invoked with 4 parameters, 3 required\\.$#"
+			message: '#^Method Sulu\\Bundle\\AutomationBundle\\Admin\\View\\AutomationViewBuilderFactoryInterface\:\:createTaskListViewBuilder\(\) invoked with 4 parameters, 3 required\.$#'
+			identifier: arguments.count
 			count: 3
 			path: Admin/AutomationAdmin.php
 
 		-
-			message: "#^Property Sulu\\\\Bundle\\\\AutomationBundle\\\\Entity\\\\Task\\:\\:\\$task type mapping mismatch\\: property can contain Task\\\\TaskInterface\\|null but database expects Task\\\\TaskBundle\\\\Entity\\\\Task\\|null\\.$#"
+			message: '#^Argument of an invalid type mixed supplied for foreach, only iterables are supported\.$#'
+			identifier: foreach.nonIterable
+			count: 1
+			path: Controller/TaskController.php
+
+		-
+			message: '#^Cannot access offset ''id'' on mixed\.$#'
+			identifier: offsetAccess.nonOffsetAccessible
+			count: 1
+			path: Controller/TaskController.php
+
+		-
+			message: '#^Method Sulu\\Bundle\\AutomationBundle\\Controller\\TaskController\:\:executeListBuilder\(\) should return array\<mixed\> but returns mixed\.$#'
+			identifier: return.type
+			count: 1
+			path: Controller/TaskController.php
+
+		-
+			message: '#^Parameter \#1 \$objects of method Sulu\\Bundle\\AutomationBundle\\DependencyInjection\\SuluAutomationExtension\:\:configurePersistence\(\) expects array\<string, array\{model\: class\-string, repository\?\: class\-string\}\>, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: DependencyInjection/SuluAutomationExtension.php
+
+		-
+			message: '#^Property Sulu\\Bundle\\AutomationBundle\\Entity\\Task\:\:\$task type mapping mismatch\: property can contain Task\\TaskInterface\|null but database expects Task\\TaskBundle\\Entity\\Task\|null\.$#'
+			identifier: doctrine.associationType
 			count: 1
 			path: Entity/Task.php
+
+		-
+			message: '#^Cannot cast mixed to string\.$#'
+			identifier: cast.string
+			count: 3
+			path: EventSubscriber/TaskPermissionSubscriber.php
+
+		-
+			message: '#^Parameter \#1 \$userId of method Sulu\\Bundle\\AutomationBundle\\Security\\TaskPermissionChecker\:\:checkUser\(\) expects int\|string, mixed given\.$#'
+			identifier: argument.type
+			count: 1
+			path: EventSubscriber/TaskPermissionSubscriber.php
+
+		-
+			message: '#^Access to undefined constant Sulu\\Content\\Application\\ContentWorkflow\\ContentWorkflowInterface\:\:WORKFLOW_TRANSITION_REQUEST_DATA_CONTEXT_KEY\.$#'
+			identifier: classConstant.notFound
+			count: 1
+			path: RequestForPublishing/PublishAtRequestDataValidator.php
+
+		-
+			message: '#^Parameter \#1 \$data of static method Sulu\\Bundle\\AutomationBundle\\RequestForPublishing\\PublishAtAction\:\:readPublishAt\(\) expects array\<string, mixed\>, array\<mixed\> given\.$#'
+			identifier: argument.type
+			count: 1
+			path: RequestForPublishing/PublishAtRequestDataValidator.php
+
+		-
+			message: '#^Possibly invalid array key type mixed\.$#'
+			identifier: offsetAccess.invalidOffset
+			count: 1
+			path: RequestForPublishing/PublishAtRequestDataValidator.php
+
+		-
+			message: '#^Dead catch \- Sulu\\Page\\Domain\\Exception\\PageNotFoundException is never thrown in the try block\.$#'
+			identifier: catch.neverThrown
+			count: 1
+			path: Security/TaskPermissionChecker.php
+
+		-
+			message: '#^Loose comparison using \=\= between array\<string\> and Serializable\|string will always evaluate to false\.$#'
+			identifier: equal.alwaysFalse
+			count: 1
+			path: Tasks/Scheduler/TaskScheduler.php
+
+		-
+			message: '#^Method Sulu\\Bundle\\AutomationBundle\\Tasks\\Scheduler\\TaskScheduler\:\:createWorkload\(\) should return array\<string\> but returns array\.$#'
+			identifier: return.type
+			count: 1
+			path: Tasks/Scheduler/TaskScheduler.php
+
+		-
+			message: '#^Result of && is always false\.$#'
+			identifier: booleanAnd.alwaysFalse
+			count: 1
+			path: Tasks/Scheduler/TaskScheduler.php

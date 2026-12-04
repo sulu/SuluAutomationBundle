@@ -31,3 +31,5 @@ php-cs-fixer
 
 .env.local
 .env.*.local
+/Tests/Application/config/reference.php
+/Tests/Application/config/schema.json
