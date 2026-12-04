@@ -6,8 +6,8 @@
 
 The bundle requires Sulu 3.1. It adds a switch "Publish automatically" and a date to the form of the request. With the switch on,
 the publish task is scheduled for that date as soon as the request is approved, for the user who gives the last approval and
-only if that user has the permission `live`. The date has to be in the future, otherwise the request is refused with the
-status 400. Until the date has passed, the content can only be published through the task,
+only if that user has the permission `live`. The date is required. A date that has passed schedules no task. The approval publishes
+the content at once for the approving user instead. If that fails, the plain publish stays. Until the date has passed, the content can only be published through the task,
 so the plain publish buttons are hidden and the workflow refuses a publish by a user. The banner of the form tells that the
 publish is scheduled. Cancelling the request or publishing the content by hand aborts the task. It stays in the list with
 the status aborted. The action `publish_at` in the footer of the review overlay stays as the way to schedule by hand when
@@ -17,14 +17,20 @@ that did not happen. Scheduling dispatches the domain event `PublishAtScheduledE
 
 ### Publish at in the save dropdown
 
-The save dropdown of pages, articles and snippets gets the entry "Publish at" for users with the permissions `add` on the
-tasks and `edit` and `live` on the content. It saves the content and schedules its publish for the picked date. A later
-"Publish at" aborts the planned publish task of the content.
-The entry needs no admin JavaScript of the bundle. It uses the toolbar action `SaveAndCreateToolbarAction` (`sulu_admin.save_and_create`) of Sulu 3.1 and is added through the tag
-`sulu_content.save_toolbar_action_provider`, so it only shows where the bundle is installed.
+The save dropdown of pages, articles and snippets gets two entries for users with the permissions `add` on the
+tasks and `live` on the content. "Save and publish at" (also needs `edit`) sits behind "Save and publish". It saves the
+content and schedules its publish for the picked date. "Publish at" sits behind "Publish". It schedules the publish of
+the saved content without saving and is enabled like "Publish". A date in the past publishes at once instead of
+scheduling, through the pre-validators of the workflow. A later "Publish at" aborts the planned publish task of the content.
+The entries need no admin JavaScript of the bundle. They use the toolbar action `SaveAndCreateToolbarAction` (`sulu_admin.save_and_create`) of Sulu 3.1 and are added through the tag
+`sulu_content.save_toolbar_action_provider`, so they only show where the bundle is installed.
 
 `POST /admin/api/tasks` accepts the flag `replacePlanned`. With it the planned tasks of the same handler, entity and locale are
-aborted in the same flush that stores the new task. A date in the past is refused with the status 400 then.
+aborted in the same flush that stores the new task. For the publish handlers of pages, articles and snippets the request runs the
+pre-validators of the core first and answers with the status 422 and the code 1108 when one refuses the content.
+The `TaskController` has the new optional constructor argument `PublishAtPreValidator`.
+
+The field of the request form is labelled "Requested publish date" and sits below the message.
 
 ## 3.0.2
 

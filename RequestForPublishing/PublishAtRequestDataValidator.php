@@ -11,35 +11,25 @@
 
 namespace Sulu\Bundle\AutomationBundle\RequestForPublishing;
 
-use Sulu\Content\Application\ContentWorkflow\ContentWorkflowInterface;
-use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
-use Symfony\Component\Workflow\Event\TransitionEvent;
+use Sulu\Content\Application\WorkflowTransitionRequest\Event\WorkflowTransitionRequestSubmittingEvent;
+use Sulu\Content\Domain\Exception\InvalidWorkflowTransitionRequestDataException;
 
 /**
- * Refuses "Publish automatically" without a future date, because nothing would be scheduled and nobody would notice.
- * Runs before the core stores the request, so a refused request leaves nothing behind.
+ * With the switch on, a missing date would schedule nothing and the requester would not learn it.
+ * A date that has passed is allowed, the approval publishes at once then.
  */
 final class PublishAtRequestDataValidator
 {
-    public function __construct(private readonly ?\DateTimeImmutable $now = null)
+    public function __invoke(WorkflowTransitionRequestSubmittingEvent $event): void
     {
-    }
-
-    public function __invoke(TransitionEvent $event): void
-    {
-        /** @var mixed $data */
-        $data = $event->getContext()[ContentWorkflowInterface::WORKFLOW_TRANSITION_REQUEST_DATA_CONTEXT_KEY] ?? [];
-        if (!\is_array($data) || true !== ($data[PublishAtAction::TOGGLE_KEY] ?? null)) {
+        $data = $event->getData();
+        if (true !== ($data[PublishAtAction::TOGGLE_KEY] ?? null)) {
             return;
         }
 
         $publishAt = PublishAtAction::readPublishAt($data);
         if (null === $publishAt) {
-            throw new BadRequestHttpException('Choose the date to publish at, or switch off "Publish automatically".');
-        }
-
-        if ($publishAt <= ($this->now ?? new \DateTimeImmutable())) {
-            throw new BadRequestHttpException('Choose a date in the future, or switch off "Publish automatically".');
+            throw new InvalidWorkflowTransitionRequestDataException([['key' => 'sulu_automation.publish_at_required', 'parameters' => []]]);
         }
     }
 }

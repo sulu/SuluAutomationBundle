@@ -18,6 +18,7 @@ use FOS\RestBundle\View\ViewHandlerInterface;
 use Sulu\Bundle\AutomationBundle\Admin\AutomationAdmin;
 use Sulu\Bundle\AutomationBundle\Entity\Task;
 use Sulu\Bundle\AutomationBundle\Exception\TaskNotFoundException;
+use Sulu\Bundle\AutomationBundle\RequestForPublishing\PublishAtPreValidator;
 use Sulu\Bundle\AutomationBundle\Security\TaskPermissionChecker;
 use Sulu\Bundle\AutomationBundle\TaskHandler\AutomationTaskHandlerInterface;
 use Sulu\Bundle\AutomationBundle\Tasks\Manager\TaskManagerInterface;
@@ -34,7 +35,6 @@ use Sulu\Component\Rest\RestHelperInterface;
 use Sulu\Component\Security\SecuredControllerInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 use Task\Handler\TaskHandlerFactoryInterface;
@@ -69,6 +69,7 @@ class TaskController extends AbstractRestController implements SecuredController
         protected AutomationTaskRepositoryInterface $automationTaskRepository,
         protected TranslatorInterface $translator,
         protected TaskPermissionChecker $permissionChecker,
+        protected ?PublishAtPreValidator $publishAtPreValidator = null,
     ) {
         parent::__construct($viewHandler, $tokenStorage);
     }
@@ -240,10 +241,8 @@ class TaskController extends AbstractRestController implements SecuredController
 
         $this->permissionChecker->checkCurrentUser($task->getHandlerClass(), $task->getEntityClass(), $task->getEntityId(), $task->getLocale());
 
-        // A past date would abort the planned publish and publish at once.
-        if ($request->request->getBoolean('replacePlanned') && $task->getSchedule() <= new \DateTimeImmutable()) {
-            throw new BadRequestHttpException('Choose a date in the future.');
-        }
+        // The task runs without an editor, so what the pre-validators ask for is checked while it is planned.
+        $this->publishAtPreValidator?->validate($task->getHandlerClass(), $task->getEntityId(), $task->getLocale());
 
         $replaced = $request->request->getBoolean('replacePlanned')
             ? $this->automationTaskRepository->findPendingTasks($task->getHandlerClass(), $task->getEntityClass(), $task->getEntityId(), $task->getLocale())

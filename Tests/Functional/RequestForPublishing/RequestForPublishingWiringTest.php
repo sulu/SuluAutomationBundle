@@ -11,12 +11,16 @@
 
 namespace Sulu\Bundle\AutomationBundle\Tests\Functional\RequestForPublishing;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use Sulu\Bundle\AdminBundle\Metadata\FormMetadata\FormMetadata;
+use Sulu\Bundle\AdminBundle\Metadata\FormMetadata\XmlFormMetadataLoader;
 use Sulu\Bundle\AutomationBundle\RequestForPublishing\PublishAtAction;
 use Sulu\Bundle\AutomationBundle\RequestForPublishing\PublishAtRequestDataValidator;
 use Sulu\Bundle\AutomationBundle\RequestForPublishing\PublishAtResourceResolver;
 use Sulu\Bundle\TestBundle\Testing\SuluTestCase;
 use Sulu\Content\Application\WorkflowTransitionRequest\Action\WorkflowTransitionRequestActionRegistryInterface;
+use Sulu\Content\Application\WorkflowTransitionRequest\Event\WorkflowTransitionRequestSubmittingEvent;
+use Sulu\Content\Infrastructure\Symfony\HttpKernel\SuluContentBundle;
 
 /**
  * The bundle does not autoconfigure, so what the core finds of it is only what its own config registers.
@@ -38,13 +42,48 @@ class RequestForPublishingWiringTest extends SuluTestCase
 
         $items = $form->getItems();
 
-        // the order follows the order in which the form directories are loaded, so only the content counts
-        $this->assertEqualsCanonicalizing(['message', 'publishAt', 'publishAutomatically'], \array_keys($items));
+        $this->assertSame(['message', 'publishAutomatically', 'publishAt'], \array_keys($items));
         $this->assertSame('datetime', $items['publishAt']->getType());
         $this->assertSame('publishAutomatically == true', $items['publishAt']->getVisibleCondition());
         $this->assertSame('checkbox', $items['publishAutomatically']->getType());
         $this->assertSame(4, $items['publishAutomatically']->getColSpan());
         $this->assertSame(8, $items['publishAt']->getColSpan());
+    }
+
+    /**
+     * The merge lists the fields in the order of the form directories, which follows the order of the bundles.
+     *
+     * @param list<string> $directories
+     */
+    #[DataProvider('provideDirectoryOrders')]
+    public function testTheMessageStaysAboveTheDateInEveryOrderOfTheFormDirectories(array $directories): void
+    {
+        $cacheDir = \sys_get_temp_dir() . '/sulu-automation-forms-' . \uniqid();
+
+        $loader = new XmlFormMetadataLoader(
+            $this->getContainer()->get('sulu_admin.form_metadata.form_xml_loader'),
+            $this->getContainer()->get('sulu_admin.field_metadata_validator.chain'),
+            $directories,
+            $cacheDir,
+            true,
+        );
+
+        $form = $loader->getMetadata('workflow_transition_request_details', 'en');
+
+        $this->assertNotNull($form);
+        $this->assertSame(['message', 'publishAutomatically', 'publishAt'], \array_keys($form->getItems()));
+    }
+
+    /**
+     * @return iterable<string, array{list<string>}>
+     */
+    public static function provideDirectoryOrders(): iterable
+    {
+        $core = \dirname((string) (new \ReflectionClass(SuluContentBundle::class))->getFileName(), 5) . '/config/forms';
+        $bundle = \dirname(__DIR__, 3) . '/Resources/config/forms';
+
+        yield 'core first' => [[$core, $bundle]];
+        yield 'bundle first' => [[$bundle, $core]];
     }
 
     /**
@@ -62,10 +101,10 @@ class RequestForPublishingWiringTest extends SuluTestCase
         $this->assertStringContainsString('"required":["publishAt"]', $schema);
     }
 
-    public function testTheRequestDataIsValidatedBeforeTheCoreStoresIt(): void
+    public function testTheRequestDataIsValidatedBeforeTheRequestOpens(): void
     {
         $listeners = $this->getContainer()->get('event_dispatcher')
-            ->getListeners('workflow.content_workflow.transition.request_for_review');
+            ->getListeners(WorkflowTransitionRequestSubmittingEvent::class);
 
         $validators = \array_filter($listeners, static fn ($listener) => \is_object($listener[0] ?? null) && $listener[0] instanceof PublishAtRequestDataValidator);
 

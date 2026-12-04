@@ -24,6 +24,7 @@ use Sulu\Content\Domain\Model\WorkflowTransitionRequest\WorkflowTransitionReques
 use Sulu\Content\Domain\Value\WorkflowTransitionRequest\WorkflowTransitionRequestStatusEnum;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
+use Task\Handler\TaskHandlerFactoryInterface;
 
 /**
  * Schedules the publish of an approved request for the date its form names. {@see PublishAtScheduler} does this on
@@ -56,6 +57,7 @@ class PublishAtAction implements WorkflowTransitionRequestActionInterface
         private readonly DomainEventCollectorInterface $domainEventCollector,
         private readonly PublishAtResourceResolver $resourceResolver,
         private readonly ?\DateTimeImmutable $now = null,
+        private readonly ?TaskHandlerFactoryInterface $handlerFactory = null,
     ) {
     }
 
@@ -82,7 +84,8 @@ class PublishAtAction implements WorkflowTransitionRequestActionInterface
     }
 
     /**
-     * No other publish until the date. After it the action refuses the date, so the plain publish has to work again.
+     * No other publish until the date. From the date on the approval takes the plain publish, so a date that has
+     * passed by the time of the approval publishes at once.
      */
     public function replacesPublish(WorkflowTransitionRequest $request): bool
     {
@@ -128,12 +131,44 @@ class PublishAtAction implements WorkflowTransitionRequestActionInterface
 
         $publishAt = $this->getPublishAt($request);
 
-        // execute() refuses a past date, so offering the action would fail the approval
+        // a date that has passed plans no task, the plain publish of the approval takes over
         if (null === $publishAt || $publishAt <= ($this->now ?? new \DateTimeImmutable())) {
             return false;
         }
 
         return !$this->hasPendingTask($request);
+    }
+
+    /**
+     * An approved request whose date has passed has nothing to wait for, so the content is published at once.
+     */
+    public function isDue(WorkflowTransitionRequest $request): bool
+    {
+        if (!$this->targets->supports($request->getResourceKey())) {
+            return false;
+        }
+
+        if (WorkflowTransitionRequestStatusEnum::APPROVED !== $this->statusResolver->resolve($request)) {
+            return false;
+        }
+
+        $publishAt = $this->getPublishAt($request);
+
+        return null !== $publishAt && $publishAt <= ($this->now ?? new \DateTimeImmutable());
+    }
+
+    /**
+     * Runs the publish handler of the content for the user, which checks the permission `live` and the pre-validators like a task would.
+     */
+    public function publishNow(WorkflowTransitionRequest $request, int|string $userId): void
+    {
+        if (null === $this->handlerFactory) {
+            return;
+        }
+
+        $this->handlerFactory
+            ->create($this->targets->getHandlerClass($request->getResourceKey()))
+            ->handle(['id' => $request->getResourceId(), 'locale' => $request->getLocale(), 'userId' => $userId]);
     }
 
     /**
@@ -171,7 +206,7 @@ class PublishAtAction implements WorkflowTransitionRequestActionInterface
         }
 
         if ($publishAt <= ($this->now ?? new \DateTimeImmutable())) {
-            throw new BadRequestHttpException('The date to publish at lies in the past.');
+            throw new BadRequestHttpException('The date to publish at lies in the past, publish the content instead.');
         }
 
         $resourceKey = $request->getResourceKey();

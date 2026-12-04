@@ -49,24 +49,6 @@ parameters:
 			path: EventSubscriber/TaskPermissionSubscriber.php
 
 		-
-			message: '#^Access to undefined constant Sulu\\Content\\Application\\ContentWorkflow\\ContentWorkflowInterface\:\:WORKFLOW_TRANSITION_REQUEST_DATA_CONTEXT_KEY\.$#'
-			identifier: classConstant.notFound
-			count: 1
-			path: RequestForPublishing/PublishAtRequestDataValidator.php
-
-		-
-			message: '#^Parameter \#1 \$data of static method Sulu\\Bundle\\AutomationBundle\\RequestForPublishing\\PublishAtAction\:\:readPublishAt\(\) expects array\<string, mixed\>, array\<mixed\> given\.$#'
-			identifier: argument.type
-			count: 1
-			path: RequestForPublishing/PublishAtRequestDataValidator.php
-
-		-
-			message: '#^Possibly invalid array key type mixed\.$#'
-			identifier: offsetAccess.invalidOffset
-			count: 1
-			path: RequestForPublishing/PublishAtRequestDataValidator.php
-
-		-
 			message: '#^Dead catch \- Sulu\\Page\\Domain\\Exception\\PageNotFoundException is never thrown in the try block\.$#'
 			identifier: catch.neverThrown
 			count: 1
@@ -89,3 +71,9 @@ parameters:
 			identifier: booleanAnd.alwaysFalse
 			count: 1
 			path: Tasks/Scheduler/TaskScheduler.php
+
+		-
+			message: '#^In method "Sulu\\Bundle\\AutomationBundle\\RequestForPublishing\\PublishAtScheduler\:\:publishNow", caught "Throwable" must be rethrown\.$#'
+			identifier: thecodingmachine.exceptionMustBeRethrown
+			count: 1
+			path: RequestForPublishing/PublishAtScheduler.php

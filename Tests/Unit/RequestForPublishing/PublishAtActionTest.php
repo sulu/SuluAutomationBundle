@@ -28,11 +28,14 @@ use Sulu\Bundle\AutomationBundle\Tasks\Model\TaskRepositoryInterface;
 use Sulu\Component\Security\Authorization\PermissionTypes;
 use Sulu\Content\Application\RequestWorkflow\WorkflowTransitionRequestStatusResolverInterface;
 use Sulu\Content\Domain\Model\WorkflowTransitionRequest\WorkflowTransitionRequest;
+use Sulu\Content\Domain\Value\WorkflowTransitionRequest\WorkflowTransitionRequestPlaceEnum;
 use Sulu\Content\Domain\Value\WorkflowTransitionRequest\WorkflowTransitionRequestStatusEnum;
 use Sulu\Page\Domain\Model\PageInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
+use Task\Handler\TaskHandlerFactoryInterface;
+use Task\Handler\TaskHandlerInterface;
 
 class PublishAtActionTest extends TestCase
 {
@@ -206,6 +209,43 @@ class PublishAtActionTest extends TestCase
         $this->assertFalse($this->createAction()->isAvailable($request));
     }
 
+    public function testIsDueForAnApprovedRequestWhoseDateHasPassed(): void
+    {
+        $this->assertTrue($this->createAction()->isDue($this->createRequest(data: ['publishAutomatically' => true, 'publishAt' => '2026-11-01T10:00:00+00:00'])));
+    }
+
+    public function testIsNotDueForADateThatLiesAhead(): void
+    {
+        $this->assertFalse($this->createAction()->isDue($this->createRequest(data: ['publishAutomatically' => true, 'publishAt' => '2026-12-01T10:00:00+00:00'])));
+    }
+
+    public function testIsNotDueUntilTheRequestIsApproved(): void
+    {
+        $action = $this->createAction(WorkflowTransitionRequestStatusEnum::PENDING);
+
+        $this->assertFalse($action->isDue($this->createRequest(data: ['publishAutomatically' => true, 'publishAt' => '2026-11-01T10:00:00+00:00'])));
+    }
+
+    public function testIsNotDueWithoutADate(): void
+    {
+        $this->assertFalse($this->createAction()->isDue($this->createRequest(data: [])));
+    }
+
+    public function testIsNotDueForContentWithoutAPublishTask(): void
+    {
+        $this->assertFalse($this->createAction()->isDue($this->createRequest('unknown', ['publishAutomatically' => true, 'publishAt' => '2026-11-01T10:00:00+00:00'])));
+    }
+
+    public function testPublishNowRunsThePublishHandlerOfTheContentForTheUser(): void
+    {
+        $handler = $this->prophesize(TaskHandlerInterface::class);
+        $handler->handle(['id' => 'page-uuid', 'locale' => 'en', 'userId' => 7])->shouldBeCalledOnce();
+        $factory = $this->prophesize(TaskHandlerFactoryInterface::class);
+        $factory->create(PagePublishTaskHandler::class)->willReturn($handler->reveal());
+
+        $this->createAction(handlerFactory: $factory)->publishNow($this->createRequest(data: []), 7);
+    }
+
     public function testExecuteSchedulesThePublishOfTheContent(): void
     {
         $permissionChecker = $this->prophesize(TaskPermissionChecker::class);
@@ -289,7 +329,7 @@ class PublishAtActionTest extends TestCase
      */
     private function createRequest(string $resourceKey = 'pages', ?array $data = null, ?string $taskId = null): WorkflowTransitionRequest
     {
-        $request = new WorkflowTransitionRequest($resourceKey, 'page-uuid', 'en', 'review');
+        $request = new WorkflowTransitionRequest($resourceKey, 'page-uuid', 'en', 'review', WorkflowTransitionRequestPlaceEnum::OPEN);
         $data ??= ['publishAutomatically' => true, 'publishAt' => '2026-12-01T10:00:00+00:00'];
         if (null !== $taskId) {
             $data['publishAtTaskId'] = $taskId;
@@ -306,6 +346,7 @@ class PublishAtActionTest extends TestCase
         $permissionChecker = null,
         ?RequestStack $requestStack = null,
         $domainEventCollector = null,
+        $handlerFactory = null,
     ): PublishAtAction {
         $statusResolver = $this->prophesize(WorkflowTransitionRequestStatusResolverInterface::class);
         $statusResolver->resolve(Argument::type(WorkflowTransitionRequest::class))->willReturn($status);
@@ -341,6 +382,7 @@ class PublishAtActionTest extends TestCase
             $domainEventCollector->reveal(),
             $resourceResolver->reveal(),
             new \DateTimeImmutable(self::NOW),
+            $handlerFactory?->reveal(),
         );
     }
 }

@@ -37,6 +37,20 @@ final class PublishAtTargets
     }
 
     /**
+     * The resource key whose publish the handler runs, or null for any other handler.
+     */
+    public function findResourceKey(string $handlerClass): ?string
+    {
+        foreach (self::TARGETS as $resourceKey => [, $targetHandlerClass]) {
+            if ($targetHandlerClass === $handlerClass) {
+                return $resourceKey;
+            }
+        }
+
+        return null;
+    }
+
+    /**
      * @return class-string
      */
     public function getEntityClass(string $resourceKey): string

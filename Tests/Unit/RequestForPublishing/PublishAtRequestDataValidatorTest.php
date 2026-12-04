@@ -13,18 +13,16 @@ namespace Sulu\Bundle\AutomationBundle\Tests\Unit\RequestForPublishing;
 
 use PHPUnit\Framework\TestCase;
 use Sulu\Bundle\AutomationBundle\RequestForPublishing\PublishAtRequestDataValidator;
-use Sulu\Content\Application\ContentWorkflow\ContentWorkflowInterface;
-use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
-use Symfony\Component\Workflow\Event\TransitionEvent;
-use Symfony\Component\Workflow\Marking;
-use Symfony\Component\Workflow\Transition;
+use Sulu\Content\Application\WorkflowTransitionRequest\Event\WorkflowTransitionRequestSubmittingEvent;
+use Sulu\Content\Domain\Exception\InvalidWorkflowTransitionRequestDataException;
+use Sulu\Content\Domain\Model\WorkflowTransitionRequest\WorkflowTransitionRequest;
 
 class PublishAtRequestDataValidatorTest extends TestCase
 {
     public function testRefusesTheSwitchWithoutADate(): void
     {
-        $this->expectException(BadRequestHttpException::class);
-        $this->expectExceptionMessage('Choose the date to publish at');
+        $this->expectException(InvalidWorkflowTransitionRequestDataException::class);
+        $this->expectExceptionCode(InvalidWorkflowTransitionRequestDataException::EXCEPTION_CODE_INVALID_DATA);
 
         (new PublishAtRequestDataValidator())($this->createEvent(['publishAutomatically' => true, 'publishAt' => null]));
     }
@@ -37,7 +35,7 @@ class PublishAtRequestDataValidatorTest extends TestCase
             try {
                 $validator($this->createEvent($data));
                 $this->fail('A request without a date must be refused.');
-            } catch (BadRequestHttpException) {
+            } catch (InvalidWorkflowTransitionRequestDataException) {
                 $this->addToAssertionCount(1);
             }
         }
@@ -45,41 +43,24 @@ class PublishAtRequestDataValidatorTest extends TestCase
 
     public function testRefusesADateThatCannotBeRead(): void
     {
-        $this->expectException(BadRequestHttpException::class);
+        $this->expectException(InvalidWorkflowTransitionRequestDataException::class);
 
         (new PublishAtRequestDataValidator())($this->createEvent(['publishAutomatically' => true, 'publishAt' => 'next week maybe']));
     }
 
     public function testAcceptsTheSwitchWithADate(): void
     {
-        $validator = new PublishAtRequestDataValidator(new \DateTimeImmutable('2026-11-24T09:00:00+00:00'));
+        $validator = new PublishAtRequestDataValidator();
 
         $validator($this->createEvent(['publishAutomatically' => true, 'publishAt' => '2026-12-01T10:00:00+00:00']));
 
         $this->addToAssertionCount(1);
     }
 
-    public function testRefusesADateInThePast(): void
+    public function testAcceptsADateInThePast(): void
     {
-        $this->expectException(BadRequestHttpException::class);
-        $this->expectExceptionMessage('Choose a date in the future');
-
-        $validator = new PublishAtRequestDataValidator(new \DateTimeImmutable('2026-12-02T09:00:00+00:00'));
-        $validator($this->createEvent(['publishAutomatically' => true, 'publishAt' => '2026-12-01T10:00:00+00:00']));
-    }
-
-    public function testRefusesTheMomentThatIsNow(): void
-    {
-        $this->expectException(BadRequestHttpException::class);
-
-        $validator = new PublishAtRequestDataValidator(new \DateTimeImmutable('2026-12-01T10:00:00+00:00'));
-        $validator($this->createEvent(['publishAutomatically' => true, 'publishAt' => '2026-12-01T10:00:00+00:00']));
-    }
-
-    public function testIgnoresAPastDateWhileTheSwitchIsOff(): void
-    {
-        $validator = new PublishAtRequestDataValidator(new \DateTimeImmutable('2026-12-02T09:00:00+00:00'));
-        $validator($this->createEvent(['publishAutomatically' => false, 'publishAt' => '2026-12-01T10:00:00+00:00']));
+        $validator = new PublishAtRequestDataValidator();
+        $validator($this->createEvent(['publishAutomatically' => true, 'publishAt' => '2020-12-01T10:00:00+00:00']));
 
         $this->addToAssertionCount(1);
     }
@@ -96,19 +77,35 @@ class PublishAtRequestDataValidatorTest extends TestCase
         $this->addToAssertionCount(2);
     }
 
+    public function testTellsTheRequesterWhichFieldToFix(): void
+    {
+        $validator = new PublishAtRequestDataValidator();
+
+        $this->assertSame('sulu_automation.publish_at_required', $this->refusalKey($validator, ['publishAutomatically' => true]));
+    }
+
     /**
      * @param array<string, mixed> $data
-     *
-     * @return TransitionEvent<object>
      */
-    private function createEvent(array $data): TransitionEvent
+    private function refusalKey(PublishAtRequestDataValidator $validator, array $data): string
     {
-        return new TransitionEvent(
-            new \stdClass(),
-            new Marking(),
-            new Transition('request_for_review', 'unpublished', 'review'),
-            null,
-            [ContentWorkflowInterface::WORKFLOW_TRANSITION_REQUEST_DATA_CONTEXT_KEY => $data],
+        try {
+            $validator($this->createEvent($data));
+        } catch (InvalidWorkflowTransitionRequestDataException $exception) {
+            return $exception->getMessageTranslations()[0]['key'];
+        }
+
+        $this->fail('The data must be refused.');
+    }
+
+    /**
+     * @param array<string, mixed> $data
+     */
+    private function createEvent(array $data): WorkflowTransitionRequestSubmittingEvent
+    {
+        return new WorkflowTransitionRequestSubmittingEvent(
+            new WorkflowTransitionRequest('pages', 'page-uuid', 'en', 'review'),
+            $data,
         );
     }
 }
