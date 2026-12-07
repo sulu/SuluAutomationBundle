@@ -69,7 +69,7 @@ class PublishAtPreValidationCheckerTest extends TestCase
             Argument::type(DimensionContentCollectionInterface::class),
         )->shouldBeCalledTimes(1);
 
-        $this->publishAtPreValidationChecker->validate(PagePublishTaskHandler::class, 'page-uuid', 'en');
+        $this->publishAtPreValidationChecker->check(PagePublishTaskHandler::class, 'page-uuid', 'en');
     }
 
     public function testLetsTheRefusalOfTheChecksThrough(): void
@@ -86,7 +86,7 @@ class PublishAtPreValidationCheckerTest extends TestCase
 
         $this->expectException(WorkflowTransitionRequestPreValidationFailedException::class);
 
-        $this->publishAtPreValidationChecker->validate(PagePublishTaskHandler::class, 'page-uuid', 'en');
+        $this->publishAtPreValidationChecker->check(PagePublishTaskHandler::class, 'page-uuid', 'en');
     }
 
     public function testChecksNothingForAHandlerThatDoesNotPublish(): void
@@ -94,7 +94,7 @@ class PublishAtPreValidationCheckerTest extends TestCase
         $this->resolver->findContent(Argument::cetera())->shouldNotBeCalled();
         $this->checker->check(Argument::cetera())->shouldNotBeCalled();
 
-        $this->publishAtPreValidationChecker->validate('Other\\Handler', 'page-uuid', 'en');
+        $this->publishAtPreValidationChecker->check('Other\\Handler', 'page-uuid', 'en');
     }
 
     public function testChecksNothingForContentThatIsGone(): void
@@ -102,7 +102,7 @@ class PublishAtPreValidationCheckerTest extends TestCase
         $this->resolver->findContent('pages', 'gone', 'en')->willReturn(null);
         $this->checker->check(Argument::cetera())->shouldNotBeCalled();
 
-        $this->publishAtPreValidationChecker->validate(PagePublishTaskHandler::class, 'gone', 'en');
+        $this->publishAtPreValidationChecker->check(PagePublishTaskHandler::class, 'gone', 'en');
     }
 
     public function testChecksNothingForContentWithoutADraftOfTheLocale(): void
@@ -110,6 +110,6 @@ class PublishAtPreValidationCheckerTest extends TestCase
         $this->resolver->findContent('pages', 'page-uuid', 'de')->willReturn(new Page('page-uuid'));
         $this->checker->check(Argument::cetera())->shouldNotBeCalled();
 
-        $this->publishAtPreValidationChecker->validate(PagePublishTaskHandler::class, 'page-uuid', 'de');
+        $this->publishAtPreValidationChecker->check(PagePublishTaskHandler::class, 'page-uuid', 'de');
     }
 }

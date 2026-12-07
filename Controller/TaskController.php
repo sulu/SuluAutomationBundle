@@ -241,8 +241,7 @@ class TaskController extends AbstractRestController implements SecuredController
 
         $this->permissionChecker->checkCurrentUser($task->getHandlerClass(), $task->getEntityClass(), $task->getEntityId(), $task->getLocale());
 
-        // The task runs without an editor, so what the pre-validators ask for is checked while it is planned.
-        $this->publishAtPreValidationChecker?->validate($task->getHandlerClass(), $task->getEntityId(), $task->getLocale());
+        $this->publishAtPreValidationChecker?->check($task->getHandlerClass(), $task->getEntityId(), $task->getLocale());
 
         $replaced = $request->request->getBoolean('replacePlanned')
             ? $this->automationTaskRepository->findPendingTasks($task->getHandlerClass(), $task->getEntityClass(), $task->getEntityId(), $task->getLocale())
@@ -294,7 +293,7 @@ class TaskController extends AbstractRestController implements SecuredController
 
         $this->permissionChecker->checkCurrentUser($task->getHandlerClass(), $task->getEntityClass(), $task->getEntityId(), $task->getLocale());
 
-        $this->publishAtPreValidationChecker?->validate($task->getHandlerClass(), $task->getEntityId(), $task->getLocale());
+        $this->publishAtPreValidationChecker?->check($task->getHandlerClass(), $task->getEntityId(), $task->getLocale());
 
         $task = $this->taskManager->update($task);
 

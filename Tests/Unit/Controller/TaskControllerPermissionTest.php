@@ -118,7 +118,7 @@ class TaskControllerPermissionTest extends TestCase
     public function testPostCreatesNoTaskWhenThePreValidatorsRefuseThePublish(): void
     {
         $preValidationChecker = $this->prophesize(PublishAtPreValidationChecker::class);
-        $preValidationChecker->validate('Handler', '1', 'de')->willThrow(new WorkflowTransitionRequestPreValidationFailedException([
+        $preValidationChecker->check('Handler', '1', 'de')->willThrow(new WorkflowTransitionRequestPreValidationFailedException([
             ['key' => 'seo_required', 'passed' => false, 'messages' => []],
         ]));
         $this->taskManager->create(Argument::any())->shouldNotBeCalled();
@@ -136,7 +136,7 @@ class TaskControllerPermissionTest extends TestCase
     {
         $this->permissionChecker->checkCurrentUser('Handler', 'Entity', '1', 'de')->willThrow(new AccessDeniedException());
         $preValidationChecker = $this->prophesize(PublishAtPreValidationChecker::class);
-        $preValidationChecker->validate(Argument::cetera())->shouldNotBeCalled();
+        $preValidationChecker->check(Argument::cetera())->shouldNotBeCalled();
 
         $this->expectException(AccessDeniedException::class);
 
@@ -248,7 +248,7 @@ class TaskControllerPermissionTest extends TestCase
     {
         $this->taskManager->findById('task-id')->willReturn($this->createTask());
         $preValidationChecker = $this->prophesize(PublishAtPreValidationChecker::class);
-        $preValidationChecker->validate('Other', '1', 'en')->willThrow(new WorkflowTransitionRequestPreValidationFailedException([
+        $preValidationChecker->check('Other', '1', 'en')->willThrow(new WorkflowTransitionRequestPreValidationFailedException([
             ['key' => 'seo_required', 'passed' => false, 'messages' => []],
         ]));
         $this->taskManager->update(Argument::any())->shouldNotBeCalled();

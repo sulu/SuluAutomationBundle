@@ -40,7 +40,7 @@ class PublishAtPreValidationChecker
      *
      * @throws WorkflowTransitionRequestPreValidationFailedException
      */
-    public function validate(string $handlerClass, string $entityId, string $locale): void
+    public function check(string $handlerClass, string $entityId, string $locale): void
     {
         $resourceKey = $this->targets->findResourceKey($handlerClass);
         if (null === $resourceKey) {
@@ -52,7 +52,7 @@ class PublishAtPreValidationChecker
             return;
         }
 
-        $this->check($content, $locale);
+        $this->checkDraft($content, $locale);
     }
 
     /**
@@ -62,7 +62,7 @@ class PublishAtPreValidationChecker
      *
      * @throws WorkflowTransitionRequestPreValidationFailedException
      */
-    private function check(ContentRichEntityInterface $content, string $locale): void
+    private function checkDraft(ContentRichEntityInterface $content, string $locale): void
     {
         $collection = new DimensionContentCollection(
             $content->getDimensionContents(),
