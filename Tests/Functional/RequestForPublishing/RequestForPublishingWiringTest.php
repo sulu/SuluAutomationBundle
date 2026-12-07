@@ -51,8 +51,6 @@ class RequestForPublishingWiringTest extends SuluTestCase
     }
 
     /**
-     * The merge lists the fields in the order of the form directories, which follows the order of the bundles.
-     *
      * @param list<string> $directories
      */
     #[DataProvider('provideDirectoryOrders')]

@@ -23,8 +23,7 @@
     </schema>
 
     <properties>
-        <!-- The form of the core declares it too. The merge of the form directories lists the fields in the order of the
-            directories, which depends on the order of the bundles, so the field is declared here to stay above the date. -->
+        <!-- Declared by the core form too, repeated here so it stays above the date in any bundle order. -->
         <property name="message" type="text_area">
             <meta>
                 <title>sulu_content.workflow_transition_request.message_to_reviewer</title>

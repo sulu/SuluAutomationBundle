@@ -28,8 +28,7 @@ use Sulu\Snippet\Domain\Repository\SnippetRepositoryInterface;
 use Sulu\Snippet\Infrastructure\Sulu\Admin\SnippetAdmin;
 
 /**
- * Reads title, webspace and security context of the content for the activity log, like the core's request events.
- * The repository of a bundle that is not installed is null, and its content resolves to nothing.
+ * Loads the content of a request or a task. The repository of a bundle that is not installed is null, and its content resolves to nothing.
  *
  * @internal
  *
@@ -45,9 +44,7 @@ class PublishAtResourceResolver
     }
 
     /**
-     * Loads the content with its draft and live dimensions, or null when it does not exist or its bundle is not installed.
-     *
-     * @return object|null a page, article or snippet
+     * @return object|null a page, article or snippet with its draft and live dimensions
      */
     public function findContent(string $resourceKey, string $resourceId, string $locale): ?object
     {
