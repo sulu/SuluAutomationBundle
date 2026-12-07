@@ -18,3 +18,15 @@ doctrine:
                 dir: "%gedmo_directory%/Tree/Entity"
                 alias: GedmoTree
                 is_bundle: false
+
+sulu_content:
+    request_workflows:
+        default:
+            resources: ['pages']
+            pre_validators:
+                seo_required:
+                    fields: ['title']
+
+sulu_core:
+    webspace:
+        config_dir: '%kernel.project_dir%/Resources/webspaces'
