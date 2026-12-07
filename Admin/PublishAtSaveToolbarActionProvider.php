@@ -24,9 +24,8 @@ use Sulu\Page\Domain\Model\PageInterface;
 use Sulu\Snippet\Domain\Model\SnippetInterface;
 
 /**
- * Adds "Save and publish at" and "Publish at" to the save dropdown. Both schedule the publish of the content, replacing
- * a planned one, the first saves the content before. They sit behind "Save and publish" and "Publish". A date that
- * is not in the future publishes at once. The core hides them while a request for publishing is open.
+ * Adds "Save and publish at" and "Publish at" to the save dropdown. The core hides them while a request for publishing
+ * is open.
  */
 final class PublishAtSaveToolbarActionProvider implements SaveToolbarActionProviderInterface
 {
@@ -52,22 +51,8 @@ final class PublishAtSaveToolbarActionProvider implements SaveToolbarActionProvi
             }
 
             return [
-                $this->createEntry(
-                    'sulu_automation.save_publish_at',
-                    $handlerClass,
-                    $entityInterface,
-                    true,
-                    '(!_permissions || _permissions.edit)',
-                    ContentViewBuilderFactory::ENTRY_SAVE_PUBLISH,
-                ),
-                $this->createEntry(
-                    'sulu_automation.publish_at',
-                    $handlerClass,
-                    $entityInterface,
-                    false,
-                    null,
-                    ContentViewBuilderFactory::ENTRY_PUBLISH,
-                ),
+                $this->createEntry('sulu_automation.save_publish_at', $handlerClass, $entityInterface, save: true),
+                $this->createEntry('sulu_automation.publish_at', $handlerClass, $entityInterface, save: false),
             ];
         }
 
@@ -79,10 +64,8 @@ final class PublishAtSaveToolbarActionProvider implements SaveToolbarActionProvi
         string $handlerClass,
         string $entityInterface,
         bool $save,
-        ?string $visibleCondition,
-        string $after,
     ): SaveAndCreateToolbarAction {
-        $entry = new SaveAndCreateToolbarAction(
+        return new SaveAndCreateToolbarAction(
             label: $label,
             title: 'sulu_automation.publish_at',
             formKey: 'sulu_automation_publish_at',
@@ -90,12 +73,11 @@ final class PublishAtSaveToolbarActionProvider implements SaveToolbarActionProvi
             idParameter: 'entityId',
             data: ['handlerClass' => $handlerClass, 'replacePlanned' => true],
             parameters: ['entityClass' => $entityInterface],
-            visibleCondition: $visibleCondition,
+            visibleCondition: $save ? '(!_permissions || _permissions.edit)' : null,
             permission: PermissionTypes::LIVE,
+            after: $save ? ContentViewBuilderFactory::ENTRY_SAVE_PUBLISH : ContentViewBuilderFactory::ENTRY_PUBLISH,
             save: $save,
             publishDateField: 'schedule',
         );
-
-        return $entry->withOptions([...$entry->getOptions(), 'after' => $after]);
     }
 }
