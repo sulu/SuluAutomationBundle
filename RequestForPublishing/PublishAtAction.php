@@ -81,9 +81,6 @@ class PublishAtAction implements WorkflowTransitionRequestActionInterface
         return PermissionTypes::LIVE;
     }
 
-    /**
-     * No other publish until the date.
-     */
     public function replacesPublish(WorkflowTransitionRequest $request): bool
     {
         if (!$this->targets->supports($request->getResourceKey())) {
