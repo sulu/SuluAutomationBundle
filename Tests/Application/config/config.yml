@@ -1,4 +1,6 @@
 services:
+    Sulu\Bundle\AutomationBundle\Tests\Application\SwitchableCheck:
+        tags: ['sulu_content.request_workflow_validator']
     sulu_automation.first_handler:
         class: Sulu\Bundle\AutomationBundle\Tests\Handler\FirstHandler
         tags:
@@ -18,3 +20,18 @@ doctrine:
                 dir: "%gedmo_directory%/Tree/Entity"
                 alias: GedmoTree
                 is_bundle: false
+
+sulu_content:
+    request_workflows:
+        default:
+            resources: ['pages']
+            validators:
+                switchable:
+                    required: true
+            pre_validators:
+                seo_required:
+                    fields: ['title']
+
+sulu_core:
+    webspace:
+        config_dir: '%kernel.project_dir%/Resources/webspaces'

@@ -12,6 +12,7 @@
 namespace Sulu\Bundle\AutomationBundle\RequestForPublishing;
 
 use Sulu\Article\Domain\Model\ArticleDimensionContent;
+use Sulu\Article\Domain\Model\ArticleInterface;
 use Sulu\Article\Domain\Repository\ArticleRepositoryInterface;
 use Sulu\Article\Infrastructure\Sulu\Admin\ArticleAdmin;
 use Sulu\Content\Domain\Model\DimensionContentCollection;
@@ -22,12 +23,12 @@ use Sulu\Page\Domain\Model\PageInterface;
 use Sulu\Page\Domain\Repository\PageRepositoryInterface;
 use Sulu\Page\Infrastructure\Sulu\Admin\PageAdmin;
 use Sulu\Snippet\Domain\Model\SnippetDimensionContent;
+use Sulu\Snippet\Domain\Model\SnippetInterface;
 use Sulu\Snippet\Domain\Repository\SnippetRepositoryInterface;
 use Sulu\Snippet\Infrastructure\Sulu\Admin\SnippetAdmin;
 
 /**
- * Reads title, webspace and security context of the content for the activity log, like the core's request events.
- * The repository of a bundle that is not installed is null, and its content resolves to nothing.
+ * Loads the content of a request or a task. The repository of a bundle that is not installed is null, and its content resolves to nothing.
  *
  * @internal
  *
@@ -43,11 +44,10 @@ class PublishAtResourceResolver
     }
 
     /**
-     * @return array{title: string|null, webspaceKey: string|null, securityContext: string|null}
+     * @return object|null a page, article or snippet with its draft and live dimensions
      */
-    public function resolve(string $resourceKey, string $resourceId, string $locale): array
+    public function findContent(string $resourceKey, string $resourceId, string $locale): ?object
     {
-        $none = ['title' => null, 'webspaceKey' => null, 'securityContext' => null];
         $filters = ['uuid' => $resourceId];
         $dimensionAttributes = [
             'locale' => [$locale],
@@ -55,28 +55,44 @@ class PublishAtResourceResolver
         ];
         $selects = ['selects' => [DimensionContentQueryEnhancer::GROUP_SELECT_CONTENT_ADMIN => true], 'dimensionAttributes' => $dimensionAttributes];
 
-        if ('pages' === $resourceKey && null !== $this->pageRepository) {
-            $page = $this->pageRepository->findOneBy($filters, [PageRepositoryInterface::SELECT_PAGE_CONTENT => $selects]);
-            if (!$page instanceof PageInterface) {
-                return $none;
-            }
+        if ('pages' === $resourceKey) {
+            return $this->pageRepository?->findOneBy($filters, [PageRepositoryInterface::SELECT_PAGE_CONTENT => $selects]);
+        }
 
-            $collection = new DimensionContentCollection($page->getDimensionContents(), [], PageDimensionContent::class);
+        if ('articles' === $resourceKey) {
+            return $this->articleRepository?->findOneBy($filters, [ArticleRepositoryInterface::SELECT_ARTICLE_CONTENT => $selects]);
+        }
+
+        if ('snippets' === $resourceKey) {
+            return $this->snippetRepository?->findOneBy($filters, [SnippetRepositoryInterface::SELECT_SNIPPET_CONTENT => [
+                'selects' => $selects['selects'],
+                'dimensionAttributes' => ['locale' => $locale] + $dimensionAttributes,
+            ]]);
+        }
+
+        return null;
+    }
+
+    /**
+     * @return array{title: string|null, webspaceKey: string|null, securityContext: string|null}
+     */
+    public function resolve(string $resourceKey, string $resourceId, string $locale): array
+    {
+        $none = ['title' => null, 'webspaceKey' => null, 'securityContext' => null];
+        $content = $this->findContent($resourceKey, $resourceId, $locale);
+
+        if ($content instanceof PageInterface) {
+            $collection = new DimensionContentCollection($content->getDimensionContents(), [], PageDimensionContent::class);
 
             return [
                 'title' => $collection->getDimensionContent(['locale' => $locale])?->getTitle(),
-                'webspaceKey' => $page->getWebspaceKey(),
-                'securityContext' => PageAdmin::getPageSecurityContext($page->getWebspaceKey()),
+                'webspaceKey' => $content->getWebspaceKey(),
+                'securityContext' => PageAdmin::getPageSecurityContext($content->getWebspaceKey()),
             ];
         }
 
-        if ('articles' === $resourceKey && null !== $this->articleRepository) {
-            $article = $this->articleRepository->findOneBy($filters, [ArticleRepositoryInterface::SELECT_ARTICLE_CONTENT => $selects]);
-            if (null === $article) {
-                return $none;
-            }
-
-            $collection = new DimensionContentCollection($article->getDimensionContents(), [], ArticleDimensionContent::class);
+        if ($content instanceof ArticleInterface) {
+            $collection = new DimensionContentCollection($content->getDimensionContents(), [], ArticleDimensionContent::class);
 
             return [
                 'title' => $collection->getDimensionContent(['locale' => $locale])?->getTitle(),
@@ -85,16 +101,8 @@ class PublishAtResourceResolver
             ];
         }
 
-        if ('snippets' === $resourceKey && null !== $this->snippetRepository) {
-            $snippet = $this->snippetRepository->findOneBy($filters, [SnippetRepositoryInterface::SELECT_SNIPPET_CONTENT => [
-                'selects' => $selects['selects'],
-                'dimensionAttributes' => ['locale' => $locale] + $dimensionAttributes,
-            ]]);
-            if (null === $snippet) {
-                return $none;
-            }
-
-            $collection = new DimensionContentCollection($snippet->getDimensionContents(), [], SnippetDimensionContent::class);
+        if ($content instanceof SnippetInterface) {
+            $collection = new DimensionContentCollection($content->getDimensionContents(), [], SnippetDimensionContent::class);
 
             return [
                 'title' => $collection->getDimensionContent(['locale' => $locale])?->getTitle(),

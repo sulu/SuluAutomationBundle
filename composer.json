@@ -29,6 +29,7 @@
         "sulu/sulu": "3.1.0-alpha1"
     },
     "require-dev": {
+        "cmsig/seal-memory-adapter": "^0.12.2",
         "jangregor/phpstan-prophecy": "^2.0",
         "php-cs-fixer/shim": "^3.6",
         "phpspec/prophecy": "^1.18",

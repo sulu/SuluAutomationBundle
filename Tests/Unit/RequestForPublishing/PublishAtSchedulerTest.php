@@ -11,6 +11,8 @@
 
 namespace Sulu\Bundle\AutomationBundle\Tests\Unit\RequestForPublishing;
 
+use Doctrine\ORM\EntityManagerInterface;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Prophecy\Argument;
 use Prophecy\PhpUnit\ProphecyTrait;
@@ -20,10 +22,13 @@ use Sulu\Bundle\AutomationBundle\RequestForPublishing\PublishAtResourceResolver;
 use Sulu\Bundle\AutomationBundle\RequestForPublishing\PublishAtScheduler;
 use Sulu\Bundle\AutomationBundle\RequestForPublishing\PublishAtTargets;
 use Sulu\Bundle\AutomationBundle\Security\TaskPermissionChecker;
+use Sulu\Bundle\AutomationBundle\TaskHandler\PagePublishTaskHandler;
 use Sulu\Bundle\AutomationBundle\Tasks\Manager\TaskManagerInterface;
 use Sulu\Bundle\AutomationBundle\Tasks\Model\TaskRepositoryInterface;
+use Sulu\Component\Security\Authentication\UserInterface as SuluUserInterface;
 use Sulu\Content\Application\RequestWorkflow\WorkflowTransitionRequestStatusResolverInterface;
 use Sulu\Content\Application\WorkflowTransitionRequest\Event\WorkflowTransitionRequestActionEvent;
+use Sulu\Content\Domain\Exception\WorkflowTransitionRequestPreValidationFailedException;
 use Sulu\Content\Domain\Model\WorkflowTransitionRequest\WorkflowTransitionRequest;
 use Sulu\Content\Domain\Value\WorkflowTransitionRequest\WorkflowTransitionRequestStatusEnum;
 use Symfony\Component\HttpFoundation\RequestStack;
@@ -31,6 +36,8 @@ use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInt
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
 use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 use Symfony\Component\Security\Core\User\UserInterface;
+use Task\Handler\TaskHandlerFactoryInterface;
+use Task\Handler\TaskHandlerInterface;
 
 class PublishAtSchedulerTest extends TestCase
 {
@@ -127,14 +134,95 @@ class PublishAtSchedulerTest extends TestCase
         );
     }
 
-    private function createScheduler($action, bool $user = true, bool $wrapped = true): PublishAtScheduler
+    public function testPublishesAtOnceInsteadOfSchedulingWhenTheDateHasPassed(): void
     {
+        $action = $this->prophesize(PublishAtAction::class);
+        $action->isDue(Argument::type(WorkflowTransitionRequest::class))->willReturn(true);
+        $action->execute(Argument::any())->shouldNotBeCalled();
+
+        $handler = $this->prophesize(TaskHandlerInterface::class);
+        $handler->handle(['id' => 'page-uuid', 'locale' => 'en', 'userId' => 7])->shouldBeCalledOnce();
+
+        $this->createScheduler($action, suluUserId: 7, handler: $handler->reveal())(
+            $this->createEvent(WorkflowTransitionRequestActionEvent::APPROVED),
+        );
+    }
+
+    #[DataProvider('provideRefusals')]
+    public function testDoesNotFailTheApprovalWhenThePublishAtOnceIsRefused(\Exception $refusal): void
+    {
+        $action = $this->prophesize(PublishAtAction::class);
+        $action->isDue(Argument::type(WorkflowTransitionRequest::class))->willReturn(true);
+
+        $handler = $this->prophesize(TaskHandlerInterface::class);
+        $handler->handle(Argument::any())->willThrow($refusal)->shouldBeCalledOnce();
+
+        $this->createScheduler($action, suluUserId: 7, handler: $handler->reveal())(
+            $this->createEvent(WorkflowTransitionRequestActionEvent::APPROVED),
+        );
+    }
+
+    /**
+     * @return iterable<string, array{\Exception}>
+     */
+    public static function provideRefusals(): iterable
+    {
+        yield 'no permission' => [new AccessDeniedException('no')];
+        yield 'pre-validator' => [new WorkflowTransitionRequestPreValidationFailedException([], 'page-uuid')];
+    }
+
+    /**
+     * A swallowed error would let the flush of the approval store a half published content.
+     */
+    public function testFailsTheApprovalWhenThePublishAtOnceBreaks(): void
+    {
+        $action = $this->prophesize(PublishAtAction::class);
+        $action->isDue(Argument::type(WorkflowTransitionRequest::class))->willReturn(true);
+
+        $handler = $this->prophesize(TaskHandlerInterface::class);
+        $handler->handle(Argument::any())->willThrow(new \RuntimeException('broken'));
+
+        $this->expectException(\RuntimeException::class);
+
+        $this->createScheduler($action, suluUserId: 7, handler: $handler->reveal())(
+            $this->createEvent(WorkflowTransitionRequestActionEvent::APPROVED),
+        );
+    }
+
+    private function createScheduler(
+        $action,
+        bool $user = true,
+        bool $wrapped = true,
+        ?int $suluUserId = null,
+        ?TaskHandlerInterface $handler = null,
+    ): PublishAtScheduler {
+        if ($wrapped) {
+            $action->isDue(Argument::any())->willReturn(false);
+        }
+
         $token = $this->prophesize(TokenInterface::class);
-        $token->getUser()->willReturn($user ? $this->prophesize(UserInterface::class)->reveal() : null);
+        if (null !== $suluUserId) {
+            $suluUser = $this->prophesize(SuluUserInterface::class);
+            $suluUser->getId()->willReturn($suluUserId);
+            $token->getUser()->willReturn($suluUser->reveal());
+        } else {
+            $token->getUser()->willReturn($user ? $this->prophesize(UserInterface::class)->reveal() : null);
+        }
         $tokenStorage = $this->prophesize(TokenStorageInterface::class);
         $tokenStorage->getToken()->willReturn($token->reveal());
 
-        return new PublishAtScheduler($wrapped ? $action->reveal() : $action, $tokenStorage->reveal());
+        $handlerFactory = $this->prophesize(TaskHandlerFactoryInterface::class);
+        if (null !== $handler) {
+            $handlerFactory->create(PagePublishTaskHandler::class)->willReturn($handler);
+        }
+
+        return new PublishAtScheduler(
+            $wrapped ? $action->reveal() : $action,
+            $tokenStorage->reveal(),
+            new PublishAtTargets(),
+            $handlerFactory->reveal(),
+            $this->prophesize(EntityManagerInterface::class)->reveal(),
+        );
     }
 
     private function createEvent(string $action): WorkflowTransitionRequestActionEvent

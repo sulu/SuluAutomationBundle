@@ -12,9 +12,12 @@
 namespace Functional\Controller;
 
 use Sulu\Bundle\AutomationBundle\Entity\Task;
+use Sulu\Bundle\AutomationBundle\TaskHandler\PagePublishTaskHandler;
+use Sulu\Bundle\AutomationBundle\Tests\Functional\Traits\CreatePageTrait;
 use Sulu\Bundle\AutomationBundle\Tests\Handler\FirstHandler;
 use Sulu\Bundle\AutomationBundle\Tests\Handler\SecondHandler;
 use Sulu\Bundle\TestBundle\Testing\SuluTestCase;
+use Sulu\Page\Domain\Model\PageInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 
 /**
@@ -22,6 +25,8 @@ use Symfony\Bundle\FrameworkBundle\KernelBrowser;
  */
 class TaskControllerTest extends SuluTestCase
 {
+    use CreatePageTrait;
+
     /**
      * @var KernelBrowser
      */
@@ -330,7 +335,7 @@ class TaskControllerTest extends SuluTestCase
         $this->assertSame('planned', $this->getStatus($created['id']));
     }
 
-    public function testPostWithTheMarkerRefusesADateInThePastAndKeepsThePlannedTasks(): void
+    public function testPostWithTheMarkerTakesADateInThePastLikeAnyOther(): void
     {
         $planned = $this->testPost();
 
@@ -344,8 +349,8 @@ class TaskControllerTest extends SuluTestCase
             ]
         );
 
-        $this->assertHttpStatusCode(400, $this->client->getResponse());
-        $this->assertSame('planned', $this->getStatus($planned['id']));
+        $this->assertHttpStatusCode(200, $this->client->getResponse());
+        $this->assertSame('aborted', $this->getStatus($planned['id']));
     }
 
     public function testPostWithoutTheMarkerStillTakesADateInThePast(): void
@@ -362,6 +367,24 @@ class TaskControllerTest extends SuluTestCase
 
         $this->assertSame('planned', $this->getStatus($first['id']));
         $this->assertSame('planned', $this->getStatus($second['id']));
+    }
+
+    public function testPostForAPageThatFailsAPreValidatorStoresNoTask(): void
+    {
+        $page = $this->createPage($this->client);
+
+        $this->client->request(
+            'POST',
+            '/api/tasks?locale=en&entityClass=' . PageInterface::class . '&entityId=' . $page['id'],
+            [
+                'handlerClass' => PagePublishTaskHandler::class,
+                'schedule' => (new \DateTimeImmutable('+1 day'))->format('Y-m-d\TH:i:s'),
+            ]
+        );
+
+        $this->assertHttpStatusCode(422, $this->client->getResponse());
+        $this->assertSame(1108, \json_decode($this->client->getResponse()->getContent(), true)['code']);
+        $this->assertSame(0, $this->getEntityManager()->getRepository(Task::class)->count([]));
     }
 
     private function getStatus(string $id): string

@@ -21,6 +21,7 @@ use Sulu\Bundle\AutomationBundle\EventSubscriber\PHPTaskEventSubscriber;
 use Sulu\Bundle\AutomationBundle\EventSubscriber\TaskPermissionSubscriber;
 use Sulu\Bundle\AutomationBundle\Metadata\FormMetadataLoader;
 use Sulu\Bundle\AutomationBundle\RequestForPublishing\PublishAtAction;
+use Sulu\Bundle\AutomationBundle\RequestForPublishing\PublishAtPreValidationChecker;
 use Sulu\Bundle\AutomationBundle\RequestForPublishing\PublishAtRequestDataValidator;
 use Sulu\Bundle\AutomationBundle\RequestForPublishing\PublishAtResourceResolver;
 use Sulu\Bundle\AutomationBundle\RequestForPublishing\PublishAtScheduler;
@@ -66,6 +67,7 @@ return static function(ContainerConfigurator $container) {
             service('sulu.repository.task'),
             service('translator'),
             service('sulu_automation.task_permission_checker'),
+            service('sulu_automation.request_for_publishing.publish_at_pre_validation_checker'),
         ])
         ->tag('sulu.context', ['context' => 'admin']);
 
@@ -217,6 +219,14 @@ return static function(ContainerConfigurator $container) {
             service('sulu_snippet.snippet_repository')->nullOnInvalid(),
         ]);
 
+    $services->set('sulu_automation.request_for_publishing.publish_at_pre_validation_checker', PublishAtPreValidationChecker::class)
+        ->args([
+            service('sulu_automation.request_for_publishing.targets'),
+            service('sulu_automation.request_for_publishing.resource_resolver'),
+            service('sulu_content.content_metadata_inspector'),
+            service('sulu_content.pre_validation_checker'),
+        ]);
+
     $services->set('sulu_automation.request_for_publishing.request_data_validator', PublishAtRequestDataValidator::class)
         ->tag('kernel.event_listener', ['event' => WorkflowTransitionRequestSubmittingEvent::class])
         ->tag('sulu.context', ['context' => 'admin']);
@@ -225,6 +235,9 @@ return static function(ContainerConfigurator $container) {
         ->args([
             service('sulu_automation.request_for_publishing.publish_at_action'),
             service('security.token_storage'),
+            service('sulu_automation.request_for_publishing.targets'),
+            service('task.handler.factory'),
+            service('doctrine.orm.entity_manager'),
         ])
         ->tag('kernel.event_listener', ['event' => WorkflowTransitionRequestActionEvent::class])
         ->tag('sulu.context', ['context' => 'admin']);

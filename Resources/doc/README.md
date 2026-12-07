@@ -5,3 +5,4 @@ This documentation covers the local installation and usage notes for the choosen
 ## List of contents
 
 * [Installation](installation.md)
+* [Publishing at a date](publishing.md)

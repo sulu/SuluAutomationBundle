@@ -207,6 +207,33 @@ class PublishAtActionTest extends TestCase
         $this->assertFalse($this->createAction()->isAvailable($request));
     }
 
+    public function testIsDueForAnApprovedRequestWhoseDateHasPassed(): void
+    {
+        $this->assertTrue($this->createAction()->isDue($this->createRequest(data: ['publishAutomatically' => true, 'publishAt' => '2026-11-01T10:00:00+00:00'])));
+    }
+
+    public function testIsNotDueForADateThatLiesAhead(): void
+    {
+        $this->assertFalse($this->createAction()->isDue($this->createRequest(data: ['publishAutomatically' => true, 'publishAt' => '2026-12-01T10:00:00+00:00'])));
+    }
+
+    public function testIsNotDueUntilTheRequestIsApproved(): void
+    {
+        $action = $this->createAction(WorkflowTransitionRequestStatusEnum::PENDING);
+
+        $this->assertFalse($action->isDue($this->createRequest(data: ['publishAutomatically' => true, 'publishAt' => '2026-11-01T10:00:00+00:00'])));
+    }
+
+    public function testIsNotDueWithoutADate(): void
+    {
+        $this->assertFalse($this->createAction()->isDue($this->createRequest(data: [])));
+    }
+
+    public function testIsNotDueForContentWithoutAPublishTask(): void
+    {
+        $this->assertFalse($this->createAction()->isDue($this->createRequest('unknown', ['publishAutomatically' => true, 'publishAt' => '2026-11-01T10:00:00+00:00'])));
+    }
+
     public function testExecuteSchedulesThePublishOfTheContent(): void
     {
         $permissionChecker = $this->prophesize(TaskPermissionChecker::class);

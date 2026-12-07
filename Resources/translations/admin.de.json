@@ -9,7 +9,7 @@
   "sulu_automation.list.changer": "Bearbeitet von",
   "sulu_content.task_handler.publish": "Veröffentlichen",
   "sulu_content.task_handler.unpublish": "Unveröffentlichen",
-  "sulu_automation.publish_at_date": "Veröffentlichen am",
+  "sulu_automation.publish_at_date": "Gewünschtes Veröffentlichungsdatum",
   "sulu_automation.publish_at_date_info": "Sobald die Anfrage genehmigt ist, wird der Inhalt zu diesem Zeitpunkt veröffentlicht.",
   "sulu_automation.publish_on": "Am {date} veröffentlichen",
   "sulu_automation.publish_automatically": "Automatisch publizieren",
@@ -18,7 +18,7 @@
   "sulu_activity.description.articles.publish_scheduled": "{userFullName} hat die Veröffentlichung des Artikels \"{resourceTitle}\" geplant",
   "sulu_activity.description.snippets.publish_scheduled": "{userFullName} hat die Veröffentlichung des Snippets \"{resourceTitle}\" geplant",
   "sulu_automation.publish_at": "Veröffentlichen am",
+  "sulu_automation.save_publish_at": "Speichern und veröffentlichen am",
   "sulu_automation.publish_at_schedule": "Datum und Uhrzeit",
-  "sulu_automation.publish_at_required": "Wähle das Veröffentlichungsdatum oder schalte \"Automatisch publizieren\" aus.",
-  "sulu_automation.publish_at_in_past": "Wähle ein Datum in der Zukunft oder schalte \"Automatisch publizieren\" aus."
+  "sulu_automation.publish_at_required": "Wählen Sie das Veröffentlichungsdatum oder schalten Sie \"Automatisch publizieren\" aus."
 }

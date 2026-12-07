@@ -2,29 +2,18 @@
 
 ## 3.1.0
 
-### Request for publishing
+### Sulu 3.1
 
-The bundle requires Sulu 3.1. It adds a switch "Publish automatically" and a date to the form of the request. With the switch on,
-the publish task is scheduled for that date as soon as the request is approved, for the user who gives the last approval and
-only if that user has the permission `live`. The date has to be in the future, otherwise the request is refused with the
-status 400. Until the date has passed, the content can only be published through the task,
-so the plain publish buttons are hidden and the workflow refuses a publish by a user. The banner of the form tells that the
-publish is scheduled. Cancelling the request or publishing the content by hand aborts the task. It stays in the list with
-the status aborted. The action `publish_at` in the footer of the review overlay stays as the way to schedule by hand when
-that did not happen. Scheduling dispatches the domain event `PublishAtScheduledEvent` of the type `publish_scheduled`.
+The bundle requires Sulu 3.1.
+
+### Task repository
 
 `TaskRepositoryInterface` has the new method `findPendingTasks()`. Custom repositories have to implement it.
 
-### Publish at in the save dropdown
+### Pre-validators for publish tasks
 
-The save dropdown of pages, articles and snippets gets the entry "Publish at" for users with the permissions `add` on the
-tasks and `edit` and `live` on the content. It saves the content and schedules its publish for the picked date. A later
-"Publish at" aborts the planned publish task of the content.
-The entry needs no admin JavaScript of the bundle. It uses the toolbar action `SaveAndCreateToolbarAction` (`sulu_admin.save_and_create`) of Sulu 3.1 and is added through the tag
-`sulu_content.save_toolbar_action_provider`, so it only shows where the bundle is installed.
-
-`POST /admin/api/tasks` accepts the flag `replacePlanned`. With it the planned tasks of the same handler, entity and locale are
-aborted in the same flush that stores the new task. A date in the past is refused with the status 400 then.
+`POST /admin/api/tasks` and `PUT /admin/api/tasks/{id}` answer with the status 422 and the code 1108 when a pre-validator of the workflow refuses
+the content of a publish task for a page, article or snippet.
 
 ## 3.0.2
 

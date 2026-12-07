@@ -23,6 +23,13 @@
     </schema>
 
     <properties>
+        <!-- Declared by the core form too, repeated here so it stays above the date in any bundle order. -->
+        <property name="message" type="text_area">
+            <meta>
+                <title>sulu_content.workflow_transition_request.message_to_reviewer</title>
+            </meta>
+        </property>
+
         <property name="publishAutomatically" type="checkbox" colspan="4">
             <params>
                 <param name="type" value="toggler"/>

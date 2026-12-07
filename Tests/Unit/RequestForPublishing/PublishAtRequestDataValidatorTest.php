@@ -50,34 +50,17 @@ class PublishAtRequestDataValidatorTest extends TestCase
 
     public function testAcceptsTheSwitchWithADate(): void
     {
-        $validator = new PublishAtRequestDataValidator(new \DateTimeImmutable('2026-11-24T09:00:00+00:00'));
+        $validator = new PublishAtRequestDataValidator();
 
         $validator($this->createEvent(['publishAutomatically' => true, 'publishAt' => '2026-12-01T10:00:00+00:00']));
 
         $this->addToAssertionCount(1);
     }
 
-    public function testRefusesADateInThePast(): void
+    public function testAcceptsADateInThePast(): void
     {
-        $this->expectException(InvalidWorkflowTransitionRequestDataException::class);
-        $this->expectExceptionCode(InvalidWorkflowTransitionRequestDataException::EXCEPTION_CODE_INVALID_DATA);
-
-        $validator = new PublishAtRequestDataValidator(new \DateTimeImmutable('2026-12-02T09:00:00+00:00'));
-        $validator($this->createEvent(['publishAutomatically' => true, 'publishAt' => '2026-12-01T10:00:00+00:00']));
-    }
-
-    public function testRefusesTheMomentThatIsNow(): void
-    {
-        $this->expectException(InvalidWorkflowTransitionRequestDataException::class);
-
-        $validator = new PublishAtRequestDataValidator(new \DateTimeImmutable('2026-12-01T10:00:00+00:00'));
-        $validator($this->createEvent(['publishAutomatically' => true, 'publishAt' => '2026-12-01T10:00:00+00:00']));
-    }
-
-    public function testIgnoresAPastDateWhileTheSwitchIsOff(): void
-    {
-        $validator = new PublishAtRequestDataValidator(new \DateTimeImmutable('2026-12-02T09:00:00+00:00'));
-        $validator($this->createEvent(['publishAutomatically' => false, 'publishAt' => '2026-12-01T10:00:00+00:00']));
+        $validator = new PublishAtRequestDataValidator();
+        $validator($this->createEvent(['publishAutomatically' => true, 'publishAt' => '2020-12-01T10:00:00+00:00']));
 
         $this->addToAssertionCount(1);
     }
@@ -96,13 +79,9 @@ class PublishAtRequestDataValidatorTest extends TestCase
 
     public function testTellsTheRequesterWhichFieldToFix(): void
     {
-        $validator = new PublishAtRequestDataValidator(new \DateTimeImmutable('2026-12-02T09:00:00+00:00'));
+        $validator = new PublishAtRequestDataValidator();
 
         $this->assertSame('sulu_automation.publish_at_required', $this->refusalKey($validator, ['publishAutomatically' => true]));
-        $this->assertSame(
-            'sulu_automation.publish_at_in_past',
-            $this->refusalKey($validator, ['publishAutomatically' => true, 'publishAt' => '2026-12-01T10:00:00+00:00']),
-        );
     }
 
     /**

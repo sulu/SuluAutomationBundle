@@ -81,9 +81,6 @@ class PublishAtAction implements WorkflowTransitionRequestActionInterface
         return PermissionTypes::LIVE;
     }
 
-    /**
-     * No other publish until the date. After it the action refuses the date, so the plain publish has to work again.
-     */
     public function replacesPublish(WorkflowTransitionRequest $request): bool
     {
         if (!$this->targets->supports($request->getResourceKey())) {
@@ -118,22 +115,34 @@ class PublishAtAction implements WorkflowTransitionRequestActionInterface
 
     public function isAvailable(WorkflowTransitionRequest $request): bool
     {
-        if (!$this->targets->supports($request->getResourceKey())) {
-            return false;
-        }
+        $publishAt = $this->getApprovedPublishAt($request);
 
-        if (WorkflowTransitionRequestStatusEnum::APPROVED !== $this->statusResolver->resolve($request)) {
-            return false;
-        }
-
-        $publishAt = $this->getPublishAt($request);
-
-        // execute() refuses a past date, so offering the action would fail the approval
+        // a date that has passed plans no task, the plain publish of the approval takes over
         if (null === $publishAt || $publishAt <= ($this->now ?? new \DateTimeImmutable())) {
             return false;
         }
 
         return !$this->hasPendingTask($request);
+    }
+
+    public function isDue(WorkflowTransitionRequest $request): bool
+    {
+        $publishAt = $this->getApprovedPublishAt($request);
+
+        return null !== $publishAt && $publishAt <= ($this->now ?? new \DateTimeImmutable());
+    }
+
+    private function getApprovedPublishAt(WorkflowTransitionRequest $request): ?\DateTimeImmutable
+    {
+        if (!$this->targets->supports($request->getResourceKey())) {
+            return null;
+        }
+
+        if (WorkflowTransitionRequestStatusEnum::APPROVED !== $this->statusResolver->resolve($request)) {
+            return null;
+        }
+
+        return $this->getPublishAt($request);
     }
 
     /**
@@ -171,7 +180,7 @@ class PublishAtAction implements WorkflowTransitionRequestActionInterface
         }
 
         if ($publishAt <= ($this->now ?? new \DateTimeImmutable())) {
-            throw new BadRequestHttpException('The date to publish at lies in the past.');
+            throw new BadRequestHttpException('The date to publish at lies in the past, publish the content instead.');
         }
 
         $resourceKey = $request->getResourceKey();
