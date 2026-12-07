@@ -13,7 +13,6 @@ namespace Sulu\Bundle\AutomationBundle\RequestForPublishing;
 
 use Sulu\Component\Security\Authentication\UserInterface as SuluUserInterface;
 use Sulu\Content\Application\WorkflowTransitionRequest\Event\WorkflowTransitionRequestActionEvent;
-use Sulu\Content\Domain\Exception\ShadowSourceNotPublishedException;
 use Sulu\Content\Domain\Exception\WorkflowTransitionRequestPreValidationFailedException;
 use Sulu\Content\Domain\Model\WorkflowTransitionRequest\WorkflowTransitionRequest;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
@@ -23,7 +22,7 @@ use Task\Handler\TaskHandlerFactoryInterface;
 
 /**
  * Once a request is approved, schedules its publish for the logged-in user, or publishes at once when the date has
- * passed. A refusal is no error, the approval stands.
+ * passed. A missing permission or a refusing pre-validator does not fail the approval.
  */
 final class PublishAtScheduler
 {
@@ -74,7 +73,7 @@ final class PublishAtScheduler
             $this->handlerFactory
                 ->create($this->targets->getHandlerClass($request->getResourceKey()))
                 ->handle(['id' => $request->getResourceId(), 'locale' => $request->getLocale(), 'userId' => $user->getId()]);
-        } catch (AccessDeniedException|ShadowSourceNotPublishedException|WorkflowTransitionRequestPreValidationFailedException) {
+        } catch (AccessDeniedException|WorkflowTransitionRequestPreValidationFailedException) {
             // @ignoreException a refusal, the approval stands and the plain publish stays
         }
     }

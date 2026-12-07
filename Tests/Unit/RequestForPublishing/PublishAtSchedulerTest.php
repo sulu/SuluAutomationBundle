@@ -27,7 +27,6 @@ use Sulu\Bundle\AutomationBundle\Tasks\Model\TaskRepositoryInterface;
 use Sulu\Component\Security\Authentication\UserInterface as SuluUserInterface;
 use Sulu\Content\Application\RequestWorkflow\WorkflowTransitionRequestStatusResolverInterface;
 use Sulu\Content\Application\WorkflowTransitionRequest\Event\WorkflowTransitionRequestActionEvent;
-use Sulu\Content\Domain\Exception\ShadowSourceNotPublishedException;
 use Sulu\Content\Domain\Exception\WorkflowTransitionRequestPreValidationFailedException;
 use Sulu\Content\Domain\Model\WorkflowTransitionRequest\WorkflowTransitionRequest;
 use Sulu\Content\Domain\Value\WorkflowTransitionRequest\WorkflowTransitionRequestStatusEnum;
@@ -168,12 +167,11 @@ class PublishAtSchedulerTest extends TestCase
     public static function provideRefusals(): iterable
     {
         yield 'no permission' => [new AccessDeniedException('no')];
-        yield 'shadow source not published' => [new ShadowSourceNotPublishedException('de', 'en')];
         yield 'pre-validator' => [new WorkflowTransitionRequestPreValidationFailedException([], 'page-uuid')];
     }
 
     /**
-     * Swallowed, the flush of the approval would store a half published content.
+     * A swallowed error would let the flush of the approval store a half published content.
      */
     public function testFailsTheApprovalWhenThePublishAtOnceBreaks(): void
     {
