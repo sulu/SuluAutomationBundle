@@ -4,11 +4,11 @@
 
 The form of a request has a switch "Publish automatically" and a "Requested publish date", which is required while the switch is on.
 
-* Once the request is approved, the publish is scheduled for that date, for the user who gives the last approval and only if that user has the permission `live`.
+* Once the request is approved, the publish is scheduled for that date, for the user who gives the last approval or runs the last check, and only if that user has the permission `live`.
 * Until the date the content can only be published through the task.
 * If the date has passed, no task is scheduled and the approval publishes the content at once. The approving user needs what "Publish" needs after an approval.
 * If that publish is refused, for example by a pre-validator, the approval stands and "Publish" stays available.
-* Cancelling the request or publishing the content by hand aborts the task. It stays in the list with the status aborted.
+* Cancelling the request, a rejection that takes back its approval or publishing the content by hand aborts the task. It stays in the list with the status aborted.
 * The action "Publish on {date}" in the footer of the review overlay schedules the publish by hand.
 * Scheduling dispatches the domain event `PublishAtScheduledEvent` of the type `publish_scheduled`.
 
@@ -23,4 +23,4 @@ Pages, articles and snippets have two more entries for users with the permission
 
 ## Pre-validators
 
-The pre-validators of the workflow run when a publish task of a page, article or snippet is created or changed. They do not run again when the task runs, so a draft that is changed afterwards is published unchecked.
+The pre-validators of the workflow run when a publish task of a page, article or snippet is created or changed through the task API. They do not run again when the task runs, so a draft that is changed afterwards is published unchecked.

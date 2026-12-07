@@ -12,7 +12,7 @@ The bundle requires Sulu 3.1.
 
 ### Pre-validators for publish tasks
 
-`POST` and `PUT /admin/api/tasks` answer with the status 422 and the code 1108 when a pre-validator of the workflow refuses
+`POST /admin/api/tasks` and `PUT /admin/api/tasks/{id}` answer with the status 422 and the code 1108 when a pre-validator of the workflow refuses
 the content of a publish task for a page, article or snippet.
 
 ## 3.0.2
