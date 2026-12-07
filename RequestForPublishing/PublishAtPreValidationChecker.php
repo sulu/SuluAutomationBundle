@@ -19,14 +19,13 @@ use Sulu\Content\Domain\Model\DimensionContentCollection;
 use Sulu\Content\Domain\Model\DimensionContentInterface;
 
 /**
- * Runs the pre-validators of the core for the publish a task is going to run. The publish of the task has no editor
- * at the screen to tell what is missing, so the check happens while the task is planned.
+ * A task publishes without an editor to tell what is missing, so the pre-validators run while it is planned.
  *
  * @internal
  *
  * @final
  */
-class PublishAtPreValidator
+class PublishAtPreValidationChecker
 {
     public function __construct(
         private readonly PublishAtTargets $targets,

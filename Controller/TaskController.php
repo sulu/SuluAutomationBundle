@@ -18,7 +18,7 @@ use FOS\RestBundle\View\ViewHandlerInterface;
 use Sulu\Bundle\AutomationBundle\Admin\AutomationAdmin;
 use Sulu\Bundle\AutomationBundle\Entity\Task;
 use Sulu\Bundle\AutomationBundle\Exception\TaskNotFoundException;
-use Sulu\Bundle\AutomationBundle\RequestForPublishing\PublishAtPreValidator;
+use Sulu\Bundle\AutomationBundle\RequestForPublishing\PublishAtPreValidationChecker;
 use Sulu\Bundle\AutomationBundle\Security\TaskPermissionChecker;
 use Sulu\Bundle\AutomationBundle\TaskHandler\AutomationTaskHandlerInterface;
 use Sulu\Bundle\AutomationBundle\Tasks\Manager\TaskManagerInterface;
@@ -69,7 +69,7 @@ class TaskController extends AbstractRestController implements SecuredController
         protected AutomationTaskRepositoryInterface $automationTaskRepository,
         protected TranslatorInterface $translator,
         protected TaskPermissionChecker $permissionChecker,
-        protected ?PublishAtPreValidator $publishAtPreValidator = null,
+        protected ?PublishAtPreValidationChecker $publishAtPreValidationChecker = null,
     ) {
         parent::__construct($viewHandler, $tokenStorage);
     }
@@ -242,7 +242,7 @@ class TaskController extends AbstractRestController implements SecuredController
         $this->permissionChecker->checkCurrentUser($task->getHandlerClass(), $task->getEntityClass(), $task->getEntityId(), $task->getLocale());
 
         // The task runs without an editor, so what the pre-validators ask for is checked while it is planned.
-        $this->publishAtPreValidator?->validate($task->getHandlerClass(), $task->getEntityId(), $task->getLocale());
+        $this->publishAtPreValidationChecker?->validate($task->getHandlerClass(), $task->getEntityId(), $task->getLocale());
 
         $replaced = $request->request->getBoolean('replacePlanned')
             ? $this->automationTaskRepository->findPendingTasks($task->getHandlerClass(), $task->getEntityClass(), $task->getEntityId(), $task->getLocale())

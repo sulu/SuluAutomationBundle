@@ -15,7 +15,7 @@ use PHPUnit\Framework\TestCase;
 use Prophecy\Argument;
 use Prophecy\PhpUnit\ProphecyTrait;
 use Prophecy\Prophecy\ObjectProphecy;
-use Sulu\Bundle\AutomationBundle\RequestForPublishing\PublishAtPreValidator;
+use Sulu\Bundle\AutomationBundle\RequestForPublishing\PublishAtPreValidationChecker;
 use Sulu\Bundle\AutomationBundle\RequestForPublishing\PublishAtResourceResolver;
 use Sulu\Bundle\AutomationBundle\RequestForPublishing\PublishAtTargets;
 use Sulu\Bundle\AutomationBundle\TaskHandler\PagePublishTaskHandler;
@@ -27,7 +27,7 @@ use Sulu\Content\Domain\Model\DimensionContentInterface;
 use Sulu\Page\Domain\Model\Page;
 use Sulu\Page\Domain\Model\PageDimensionContent;
 
-class PublishAtPreValidatorTest extends TestCase
+class PublishAtPreValidationCheckerTest extends TestCase
 {
     use ProphecyTrait;
 
@@ -37,7 +37,7 @@ class PublishAtPreValidatorTest extends TestCase
     /** @var ObjectProphecy<PreValidationCheckerInterface> */
     private ObjectProphecy $checker;
 
-    private PublishAtPreValidator $preValidator;
+    private PublishAtPreValidationChecker $publishAtPreValidationChecker;
 
     protected function setUp(): void
     {
@@ -47,7 +47,7 @@ class PublishAtPreValidatorTest extends TestCase
         $inspector = $this->prophesize(ContentMetadataInspectorInterface::class);
         $inspector->getDimensionContentClass(Page::class)->willReturn(PageDimensionContent::class);
 
-        $this->preValidator = new PublishAtPreValidator(
+        $this->publishAtPreValidationChecker = new PublishAtPreValidationChecker(
             new PublishAtTargets(),
             $this->resolver->reveal(),
             $inspector->reveal(),
@@ -69,7 +69,7 @@ class PublishAtPreValidatorTest extends TestCase
             Argument::type(DimensionContentCollectionInterface::class),
         )->shouldBeCalledTimes(1);
 
-        $this->preValidator->validate(PagePublishTaskHandler::class, 'page-uuid', 'en');
+        $this->publishAtPreValidationChecker->validate(PagePublishTaskHandler::class, 'page-uuid', 'en');
     }
 
     public function testLetsTheRefusalOfTheChecksThrough(): void
@@ -86,7 +86,7 @@ class PublishAtPreValidatorTest extends TestCase
 
         $this->expectException(WorkflowTransitionRequestPreValidationFailedException::class);
 
-        $this->preValidator->validate(PagePublishTaskHandler::class, 'page-uuid', 'en');
+        $this->publishAtPreValidationChecker->validate(PagePublishTaskHandler::class, 'page-uuid', 'en');
     }
 
     public function testChecksNothingForAHandlerThatDoesNotPublish(): void
@@ -94,7 +94,7 @@ class PublishAtPreValidatorTest extends TestCase
         $this->resolver->findContent(Argument::cetera())->shouldNotBeCalled();
         $this->checker->check(Argument::cetera())->shouldNotBeCalled();
 
-        $this->preValidator->validate('Other\\Handler', 'page-uuid', 'en');
+        $this->publishAtPreValidationChecker->validate('Other\\Handler', 'page-uuid', 'en');
     }
 
     public function testChecksNothingForContentThatIsGone(): void
@@ -102,7 +102,7 @@ class PublishAtPreValidatorTest extends TestCase
         $this->resolver->findContent('pages', 'gone', 'en')->willReturn(null);
         $this->checker->check(Argument::cetera())->shouldNotBeCalled();
 
-        $this->preValidator->validate(PagePublishTaskHandler::class, 'gone', 'en');
+        $this->publishAtPreValidationChecker->validate(PagePublishTaskHandler::class, 'gone', 'en');
     }
 
     public function testChecksNothingForContentWithoutADraftOfTheLocale(): void
@@ -110,6 +110,6 @@ class PublishAtPreValidatorTest extends TestCase
         $this->resolver->findContent('pages', 'page-uuid', 'de')->willReturn(new Page('page-uuid'));
         $this->checker->check(Argument::cetera())->shouldNotBeCalled();
 
-        $this->preValidator->validate(PagePublishTaskHandler::class, 'page-uuid', 'de');
+        $this->publishAtPreValidationChecker->validate(PagePublishTaskHandler::class, 'page-uuid', 'de');
     }
 }

@@ -21,7 +21,7 @@ use Sulu\Bundle\AutomationBundle\EventSubscriber\PHPTaskEventSubscriber;
 use Sulu\Bundle\AutomationBundle\EventSubscriber\TaskPermissionSubscriber;
 use Sulu\Bundle\AutomationBundle\Metadata\FormMetadataLoader;
 use Sulu\Bundle\AutomationBundle\RequestForPublishing\PublishAtAction;
-use Sulu\Bundle\AutomationBundle\RequestForPublishing\PublishAtPreValidator;
+use Sulu\Bundle\AutomationBundle\RequestForPublishing\PublishAtPreValidationChecker;
 use Sulu\Bundle\AutomationBundle\RequestForPublishing\PublishAtRequestDataValidator;
 use Sulu\Bundle\AutomationBundle\RequestForPublishing\PublishAtResourceResolver;
 use Sulu\Bundle\AutomationBundle\RequestForPublishing\PublishAtScheduler;
@@ -67,7 +67,7 @@ return static function(ContainerConfigurator $container) {
             service('sulu.repository.task'),
             service('translator'),
             service('sulu_automation.task_permission_checker'),
-            service('sulu_automation.request_for_publishing.publish_at_pre_validator'),
+            service('sulu_automation.request_for_publishing.publish_at_pre_validation_checker'),
         ])
         ->tag('sulu.context', ['context' => 'admin']);
 
@@ -219,7 +219,7 @@ return static function(ContainerConfigurator $container) {
             service('sulu_snippet.snippet_repository')->nullOnInvalid(),
         ]);
 
-    $services->set('sulu_automation.request_for_publishing.publish_at_pre_validator', PublishAtPreValidator::class)
+    $services->set('sulu_automation.request_for_publishing.publish_at_pre_validation_checker', PublishAtPreValidationChecker::class)
         ->args([
             service('sulu_automation.request_for_publishing.targets'),
             service('sulu_automation.request_for_publishing.resource_resolver'),

@@ -22,7 +22,7 @@ use Prophecy\Prophecy\ObjectProphecy;
 use Sulu\Bundle\AutomationBundle\Controller\TaskController;
 use Sulu\Bundle\AutomationBundle\Entity\Task;
 use Sulu\Bundle\AutomationBundle\Exception\TaskNotFoundException;
-use Sulu\Bundle\AutomationBundle\RequestForPublishing\PublishAtPreValidator;
+use Sulu\Bundle\AutomationBundle\RequestForPublishing\PublishAtPreValidationChecker;
 use Sulu\Bundle\AutomationBundle\Security\TaskPermissionChecker;
 use Sulu\Bundle\AutomationBundle\Tasks\Manager\TaskManagerInterface;
 use Sulu\Bundle\AutomationBundle\Tasks\Model\TaskInterface;
@@ -82,7 +82,7 @@ class TaskControllerPermissionTest extends TestCase
         $this->controller = $this->createController();
     }
 
-    private function createController(?PublishAtPreValidator $publishAtPreValidator = null): TaskController
+    private function createController(?PublishAtPreValidationChecker $publishAtPreValidationChecker = null): TaskController
     {
         return new TaskController(
             $this->viewHandler->reveal(),
@@ -98,7 +98,7 @@ class TaskControllerPermissionTest extends TestCase
             $this->automationTaskRepository->reveal(),
             $this->prophesize(TranslatorInterface::class)->reveal(),
             $this->permissionChecker->reveal(),
-            $publishAtPreValidator,
+            $publishAtPreValidationChecker,
         );
     }
 
@@ -117,8 +117,8 @@ class TaskControllerPermissionTest extends TestCase
 
     public function testPostCreatesNoTaskWhenThePreValidatorsRefuseThePublish(): void
     {
-        $preValidator = $this->prophesize(PublishAtPreValidator::class);
-        $preValidator->validate('Handler', '1', 'de')->willThrow(new WorkflowTransitionRequestPreValidationFailedException([
+        $preValidationChecker = $this->prophesize(PublishAtPreValidationChecker::class);
+        $preValidationChecker->validate('Handler', '1', 'de')->willThrow(new WorkflowTransitionRequestPreValidationFailedException([
             ['key' => 'seo_required', 'passed' => false, 'messages' => []],
         ]));
         $this->taskManager->create(Argument::any())->shouldNotBeCalled();
@@ -126,7 +126,7 @@ class TaskControllerPermissionTest extends TestCase
 
         $this->expectException(WorkflowTransitionRequestPreValidationFailedException::class);
 
-        $this->createController($preValidator->reveal())->postAction(new Request(
+        $this->createController($preValidationChecker->reveal())->postAction(new Request(
             ['entityClass' => 'Entity', 'entityId' => '1', 'locale' => 'de'],
             ['handlerClass' => 'Handler', 'schedule' => '2030-01-01T10:00:00', 'replacePlanned' => true],
         ));
@@ -135,12 +135,12 @@ class TaskControllerPermissionTest extends TestCase
     public function testPostChecksThePermissionBeforeThePreValidators(): void
     {
         $this->permissionChecker->checkCurrentUser('Handler', 'Entity', '1', 'de')->willThrow(new AccessDeniedException());
-        $preValidator = $this->prophesize(PublishAtPreValidator::class);
-        $preValidator->validate(Argument::cetera())->shouldNotBeCalled();
+        $preValidationChecker = $this->prophesize(PublishAtPreValidationChecker::class);
+        $preValidationChecker->validate(Argument::cetera())->shouldNotBeCalled();
 
         $this->expectException(AccessDeniedException::class);
 
-        $this->createController($preValidator->reveal())->postAction(new Request(
+        $this->createController($preValidationChecker->reveal())->postAction(new Request(
             ['entityClass' => 'Entity', 'entityId' => '1', 'locale' => 'de'],
             ['handlerClass' => 'Handler', 'schedule' => '2030-01-01T10:00:00'],
         ));
