@@ -11,6 +11,7 @@
 
 namespace Sulu\Bundle\AutomationBundle\Tests\Unit\RequestForPublishing;
 
+use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Prophecy\Argument;
@@ -220,6 +221,7 @@ class PublishAtSchedulerTest extends TestCase
             $tokenStorage->reveal(),
             new PublishAtTargets(),
             $handlerFactory->reveal(),
+            $this->prophesize(EntityManagerInterface::class)->reveal(),
         );
     }
 

@@ -11,6 +11,7 @@
 
 namespace Sulu\Bundle\AutomationBundle\RequestForPublishing;
 
+use Doctrine\ORM\EntityManagerInterface;
 use Sulu\Component\Security\Authentication\UserInterface as SuluUserInterface;
 use Sulu\Content\Application\WorkflowTransitionRequest\Event\WorkflowTransitionRequestActionEvent;
 use Sulu\Content\Domain\Exception\WorkflowTransitionRequestPreValidationFailedException;
@@ -31,6 +32,7 @@ final class PublishAtScheduler
         private readonly TokenStorageInterface $tokenStorage,
         private readonly PublishAtTargets $targets,
         private readonly TaskHandlerFactoryInterface $handlerFactory,
+        private readonly EntityManagerInterface $entityManager,
     ) {
     }
 
@@ -62,6 +64,8 @@ final class PublishAtScheduler
 
         try {
             $this->action->execute($request);
+            // Nothing else flushes after the last check, the task would run without the request knowing it.
+            $this->entityManager->flush();
         } catch (AccessDeniedException) {
             // @ignoreException the user may not publish, the footer action stays for someone who may
         }

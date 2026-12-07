@@ -237,6 +237,7 @@ return static function(ContainerConfigurator $container) {
             service('security.token_storage'),
             service('sulu_automation.request_for_publishing.targets'),
             service('task.handler.factory'),
+            service('doctrine.orm.entity_manager'),
         ])
         ->tag('kernel.event_listener', ['event' => WorkflowTransitionRequestActionEvent::class])
         ->tag('sulu.context', ['context' => 'admin']);
