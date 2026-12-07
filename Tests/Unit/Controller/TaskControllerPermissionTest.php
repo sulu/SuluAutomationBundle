@@ -244,6 +244,24 @@ class TaskControllerPermissionTest extends TestCase
         ));
     }
 
+    public function testPutChangesNoTaskWhenThePreValidatorsRefuseThePublish(): void
+    {
+        $this->taskManager->findById('task-id')->willReturn($this->createTask());
+        $preValidationChecker = $this->prophesize(PublishAtPreValidationChecker::class);
+        $preValidationChecker->validate('Other', '1', 'en')->willThrow(new WorkflowTransitionRequestPreValidationFailedException([
+            ['key' => 'seo_required', 'passed' => false, 'messages' => []],
+        ]));
+        $this->taskManager->update(Argument::any())->shouldNotBeCalled();
+        $this->entityManager->flush()->shouldNotBeCalled();
+
+        $this->expectException(WorkflowTransitionRequestPreValidationFailedException::class);
+
+        $this->createController($preValidationChecker->reveal())->putAction('task-id', new Request(
+            ['locale' => 'en'],
+            ['handlerClass' => 'Other', 'schedule' => '2030-01-01T10:00:00'],
+        ));
+    }
+
     public function testDeleteWithoutHandlerPermissionRemovesNoTask(): void
     {
         $this->taskManager->findById('task-id')->willReturn($this->createTask());

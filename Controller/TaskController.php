@@ -294,6 +294,8 @@ class TaskController extends AbstractRestController implements SecuredController
 
         $this->permissionChecker->checkCurrentUser($task->getHandlerClass(), $task->getEntityClass(), $task->getEntityId(), $task->getLocale());
 
+        $this->publishAtPreValidationChecker?->validate($task->getHandlerClass(), $task->getEntityId(), $task->getLocale());
+
         $task = $this->taskManager->update($task);
 
         $this->entityManager->flush();
