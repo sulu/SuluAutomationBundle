@@ -208,8 +208,6 @@ return static function(ContainerConfigurator $container) {
             service('request_stack'),
             service('sulu_activity.domain_event_collector'),
             service('sulu_automation.request_for_publishing.resource_resolver'),
-            null,
-            service('task.handler.factory'),
         ])
         ->tag('sulu_content.workflow_transition_request_action')
         ->tag('sulu.context', ['context' => 'admin']);
@@ -237,6 +235,8 @@ return static function(ContainerConfigurator $container) {
         ->args([
             service('sulu_automation.request_for_publishing.publish_at_action'),
             service('security.token_storage'),
+            service('sulu_automation.request_for_publishing.targets'),
+            service('task.handler.factory'),
         ])
         ->tag('kernel.event_listener', ['event' => WorkflowTransitionRequestActionEvent::class])
         ->tag('sulu.context', ['context' => 'admin']);

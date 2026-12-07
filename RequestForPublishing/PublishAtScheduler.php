@@ -13,22 +13,25 @@ namespace Sulu\Bundle\AutomationBundle\RequestForPublishing;
 
 use Sulu\Component\Security\Authentication\UserInterface as SuluUserInterface;
 use Sulu\Content\Application\WorkflowTransitionRequest\Event\WorkflowTransitionRequestActionEvent;
+use Sulu\Content\Domain\Exception\ShadowSourceNotPublishedException;
+use Sulu\Content\Domain\Exception\WorkflowTransitionRequestPreValidationFailedException;
 use Sulu\Content\Domain\Model\WorkflowTransitionRequest\WorkflowTransitionRequest;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 use Symfony\Component\Security\Core\User\UserInterface;
+use Task\Handler\TaskHandlerFactoryInterface;
 
 /**
- * Schedules the publish task once the last approval or check approves a request. The task belongs to the logged-in
- * user, whose permission is checked again when it runs. Without a user or the permission nothing is scheduled and
- * the footer action remains. With a date that has passed no task is planned: the content is published at once for the
- * logged-in user. A listener must not fail the approval, so a refusal is no error.
+ * Once a request is approved, schedules its publish for the logged-in user, or publishes at once when the date has
+ * passed. A refusal is no error, the approval stands.
  */
 final class PublishAtScheduler
 {
     public function __construct(
         private readonly PublishAtAction $action,
         private readonly TokenStorageInterface $tokenStorage,
+        private readonly PublishAtTargets $targets,
+        private readonly TaskHandlerFactoryInterface $handlerFactory,
     ) {
     }
 
@@ -68,9 +71,11 @@ final class PublishAtScheduler
     private function publishNow(WorkflowTransitionRequest $request, SuluUserInterface $user): void
     {
         try {
-            $this->action->publishNow($request, (int) $user->getId());
-        } catch (\Throwable) {
-            // @ignoreException the approval stands and the plain publish stays for the reviewer, who sees what refused it
+            $this->handlerFactory
+                ->create($this->targets->getHandlerClass($request->getResourceKey()))
+                ->handle(['id' => $request->getResourceId(), 'locale' => $request->getLocale(), 'userId' => $user->getId()]);
+        } catch (AccessDeniedException|ShadowSourceNotPublishedException|WorkflowTransitionRequestPreValidationFailedException) {
+            // @ignoreException a refusal, the approval stands and the plain publish stays
         }
     }
 }

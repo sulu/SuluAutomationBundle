@@ -71,9 +71,3 @@ parameters:
 			identifier: booleanAnd.alwaysFalse
 			count: 1
 			path: Tasks/Scheduler/TaskScheduler.php
-
-		-
-			message: '#^In method "Sulu\\Bundle\\AutomationBundle\\RequestForPublishing\\PublishAtScheduler\:\:publishNow", caught "Throwable" must be rethrown\.$#'
-			identifier: thecodingmachine.exceptionMustBeRethrown
-			count: 1
-			path: RequestForPublishing/PublishAtScheduler.php
