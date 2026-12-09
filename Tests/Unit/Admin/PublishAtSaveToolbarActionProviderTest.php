@@ -72,11 +72,9 @@ class PublishAtSaveToolbarActionProviderTest extends TestCase
 
         $this->assertSame('(!_permissions || _permissions.edit)', $saveAndPublishAt->getOptions()['visible_condition']);
         $this->assertArrayNotHasKey('save', $saveAndPublishAt->getOptions());
-        $this->assertSame('save_publish', $saveAndPublishAt->getOptions()['after']);
 
         $this->assertArrayNotHasKey('visible_condition', $publishAt->getOptions(), 'Publishing needs no right to edit.');
         $this->assertFalse($publishAt->getOptions()['save']);
-        $this->assertSame('publish', $publishAt->getOptions()['after']);
     }
 
     /**

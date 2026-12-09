@@ -18,7 +18,6 @@ use Sulu\Bundle\AutomationBundle\TaskHandler\PagePublishTaskHandler;
 use Sulu\Bundle\AutomationBundle\TaskHandler\SnippetPublishTaskHandler;
 use Sulu\Component\Security\Authorization\PermissionTypes;
 use Sulu\Component\Security\Authorization\SecurityCheckerInterface;
-use Sulu\Content\Infrastructure\Sulu\Admin\ContentViewBuilderFactory;
 use Sulu\Content\Infrastructure\Sulu\Admin\SaveToolbarActionProviderInterface;
 use Sulu\Page\Domain\Model\PageInterface;
 use Sulu\Snippet\Domain\Model\SnippetInterface;
@@ -75,7 +74,6 @@ final class PublishAtSaveToolbarActionProvider implements SaveToolbarActionProvi
             parameters: ['entityClass' => $entityInterface],
             visibleCondition: $save ? '(!_permissions || _permissions.edit)' : null,
             permission: PermissionTypes::LIVE,
-            after: $save ? ContentViewBuilderFactory::ENTRY_SAVE_PUBLISH : ContentViewBuilderFactory::ENTRY_PUBLISH,
             save: $save,
             publishDateField: 'schedule',
         );
