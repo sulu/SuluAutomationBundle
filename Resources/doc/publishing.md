@@ -10,6 +10,7 @@ The form of a request has a switch "Publish automatically" and a "Requested publ
 * If that publish is refused for a missing permission or by a pre-validator, the approval stands and "Publish" stays available. Any other error fails the approval, for example a shadow locale whose source locale is not published.
 * Cancelling the request, a rejection that takes back its approval or publishing the content by hand aborts the task. It stays in the list with the status aborted.
 * The action "Publish on {date}" in the footer of the review overlay schedules the publish by hand.
+* While the request is not approved, users with `live` get "Bypass review and publish on {date}" instead. It schedules the publish without the approvals, because a future date replaces the plain bypass. The task settles the request as bypassed when it publishes.
 * Scheduling dispatches the domain event `PublishAtScheduledEvent` of the type `publish_scheduled`.
 
 ## Save dropdown

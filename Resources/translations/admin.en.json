@@ -12,6 +12,7 @@
   "sulu_automation.publish_at_date": "Requested publish date",
   "sulu_automation.publish_at_date_info": "Once the request is approved, the content is published at this date.",
   "sulu_automation.publish_on": "Publish on {date}",
+  "sulu_automation.bypass_publish_on": "Bypass review and publish on {date}",
   "sulu_automation.publish_automatically": "Publish automatically",
   "sulu_automation.publish_scheduled": "Scheduled to publish on {date}",
   "sulu_activity.description.pages.publish_scheduled": "{userFullName} has scheduled the publication of the page \"{resourceTitle}\"",

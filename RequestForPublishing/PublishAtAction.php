@@ -31,7 +31,6 @@ use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
  *
  * @internal
  *
- * @final
  */
 class PublishAtAction implements WorkflowTransitionRequestActionInterface
 {
@@ -47,15 +46,15 @@ class PublishAtAction implements WorkflowTransitionRequestActionInterface
     public const TASK_ID_KEY = 'publishAtTaskId';
 
     public function __construct(
-        private readonly PublishAtTargets $targets,
+        protected readonly PublishAtTargets $targets,
         private readonly TaskManagerInterface $taskManager,
         private readonly TaskRepositoryInterface $taskRepository,
         private readonly TaskPermissionChecker $permissionChecker,
-        private readonly WorkflowTransitionRequestStatusResolverInterface $statusResolver,
+        protected readonly WorkflowTransitionRequestStatusResolverInterface $statusResolver,
         private readonly RequestStack $requestStack,
         private readonly DomainEventCollectorInterface $domainEventCollector,
         private readonly PublishAtResourceResolver $resourceResolver,
-        private readonly ?\DateTimeImmutable $now = null,
+        protected readonly ?\DateTimeImmutable $now = null,
     ) {
     }
 
@@ -103,6 +102,14 @@ class PublishAtAction implements WorkflowTransitionRequestActionInterface
             return null;
         }
 
+        return $this->getScheduledMessage($request, $publishAt);
+    }
+
+    /**
+     * @return array{message: string, parameters: array<string, string>}|null
+     */
+    protected function getScheduledMessage(WorkflowTransitionRequest $request, \DateTimeImmutable $publishAt): ?array
+    {
         if (!$this->hasPendingTask($request)) {
             return null;
         }
@@ -148,7 +155,7 @@ class PublishAtAction implements WorkflowTransitionRequestActionInterface
     /**
      * A task someone scheduled by hand for the same content is not the task of this request.
      */
-    private function hasPendingTask(WorkflowTransitionRequest $request): bool
+    protected function hasPendingTask(WorkflowTransitionRequest $request): bool
     {
         $taskId = $request->getData()[self::TASK_ID_KEY] ?? null;
         if (!\is_string($taskId) || '' === $taskId) {
@@ -219,7 +226,7 @@ class PublishAtAction implements WorkflowTransitionRequestActionInterface
         ));
     }
 
-    private function getPublishAt(WorkflowTransitionRequest $request): ?\DateTimeImmutable
+    protected function getPublishAt(WorkflowTransitionRequest $request): ?\DateTimeImmutable
     {
         return self::readPublishAt($request->getData());
     }
