@@ -16,8 +16,7 @@ The form of a request has a switch "Publish automatically" and a "Requested publ
 
 Pages, articles and snippets have two more entries for users with the permissions `add` on the tasks and `live` on the content.
 
-* "Save and publish at" saves the content and schedules its publish. It also needs `edit`.
-* "Publish at" schedules the publish of the saved content and is enabled like "Publish".
+* "Schedule publishing..." saves the content and schedules its publish. It also needs `edit`.
 * Planning again with a future date replaces the planned publish task of the content.
 * A date in the past publishes at once. A task that is already planned stays.
 

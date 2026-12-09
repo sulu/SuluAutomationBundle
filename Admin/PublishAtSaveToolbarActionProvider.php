@@ -23,8 +23,8 @@ use Sulu\Page\Domain\Model\PageInterface;
 use Sulu\Snippet\Domain\Model\SnippetInterface;
 
 /**
- * Adds "Save and publish at" and "Publish at" to the save dropdown. The core hides them while a request for publishing
- * is open.
+ * Adds "Schedule publishing..." to the save dropdown. It saves the draft first, then opens the date dialog. The core
+ * hides it while a request for publishing is open.
  */
 final class PublishAtSaveToolbarActionProvider implements SaveToolbarActionProviderInterface
 {
@@ -49,32 +49,24 @@ final class PublishAtSaveToolbarActionProvider implements SaveToolbarActionProvi
                 continue;
             }
 
-            return [
-                $this->createEntry('sulu_automation.save_publish_at', $handlerClass, $entityInterface, save: true),
-                $this->createEntry('sulu_automation.publish_at', $handlerClass, $entityInterface, save: false),
-            ];
+            return [$this->createEntry($handlerClass, $entityInterface)];
         }
 
         return [];
     }
 
-    private function createEntry(
-        string $label,
-        string $handlerClass,
-        string $entityInterface,
-        bool $save,
-    ): SaveAndCreateToolbarAction {
+    private function createEntry(string $handlerClass, string $entityInterface): SaveAndCreateToolbarAction
+    {
         return new SaveAndCreateToolbarAction(
-            label: $label,
+            label: 'sulu_automation.schedule_publishing',
             title: 'sulu_automation.publish_at',
             formKey: 'sulu_automation_publish_at',
             resourceKey: 'tasks',
             idParameter: 'entityId',
             data: ['handlerClass' => $handlerClass, 'replacePlanned' => true],
             parameters: ['entityClass' => $entityInterface],
-            visibleCondition: $save ? '(!_permissions || _permissions.edit)' : null,
+            visibleCondition: '(!_permissions || _permissions.edit)',
             permission: PermissionTypes::LIVE,
-            save: $save,
             publishDateField: 'schedule',
         );
     }
