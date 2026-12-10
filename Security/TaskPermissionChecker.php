@@ -44,6 +44,8 @@ class TaskPermissionChecker
         private UserRepositoryInterface $userRepository,
         private PageRepositoryInterface $pageRepository,
         private TaskHandlerFactoryInterface $taskHandlerFactory,
+        /** @var iterable<TaskSecurityConditionProviderInterface> */
+        private iterable $conditionProviders = [],
     ) {
     }
 
@@ -164,6 +166,12 @@ class TaskPermissionChecker
 
         if (ArticleInterface::class === $entityClass) {
             return new SecurityCondition(ArticleAdmin::SECURITY_CONTEXT, $locale, null, null, Admin::SULU_ADMIN_SECURITY_SYSTEM);
+        }
+
+        foreach ($this->conditionProviders as $provider) {
+            if ($provider->supports($entityClass)) {
+                return $provider->createCondition($entityClass, $entityId, $locale);
+            }
         }
 
         throw new \InvalidArgumentException(\sprintf('No security context known for "%s".', $entityClass));
