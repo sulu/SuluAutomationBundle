@@ -30,7 +30,6 @@ use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
  * approval, the action is the way to do it by hand. {@see PublishAtTaskCanceller} cancels the task.
  *
  * @internal
- *
  */
 class PublishAtAction implements WorkflowTransitionRequestActionInterface
 {
