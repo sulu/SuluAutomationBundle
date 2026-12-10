@@ -15,11 +15,15 @@ use Sulu\Content\Application\WorkflowTransitionRequest\Event\WorkflowTransitionR
 use Sulu\Content\Domain\Exception\InvalidWorkflowTransitionRequestDataException;
 
 /**
- * With the switch on, a missing date would schedule nothing and the requester would not learn it.
- * A date that has passed is allowed, the approval publishes at once then.
+ * With the switch on, a missing or past date would schedule nothing and the requester would not learn it.
+ * The approval is different: a date that has passed by then publishes at once.
  */
 final class PublishAtRequestDataValidator
 {
+    public function __construct(private readonly ?\DateTimeImmutable $now = null)
+    {
+    }
+
     public function __invoke(WorkflowTransitionRequestSubmittingEvent $event): void
     {
         $data = $event->getData();
@@ -30,6 +34,10 @@ final class PublishAtRequestDataValidator
         $publishAt = PublishAtAction::readPublishAt($data);
         if (null === $publishAt) {
             throw new InvalidWorkflowTransitionRequestDataException([['key' => 'sulu_automation.publish_at_required', 'parameters' => []]]);
+        }
+
+        if ($publishAt <= ($this->now ?? new \DateTimeImmutable())) {
+            throw new InvalidWorkflowTransitionRequestDataException([['key' => 'sulu_automation.publish_at_in_past', 'parameters' => []]]);
         }
     }
 }
