@@ -17,24 +17,27 @@ use PHPUnit\Framework\TestCase;
 use Sulu\Article\Domain\Model\ArticleInterface;
 use Sulu\Article\Infrastructure\Sulu\Admin\ArticleAdmin;
 use Sulu\Bundle\AdminBundle\Admin\Admin;
-use Sulu\Bundle\AutomationBundle\Security\ArticleTaskSecurityConditionProvider;
+use Sulu\Bundle\AutomationBundle\Security\GlobalContextTaskSecurityConditionProvider;
 use Sulu\Snippet\Domain\Model\SnippetInterface;
+use Sulu\Snippet\Infrastructure\Sulu\Admin\SnippetAdmin;
 
-class ArticleTaskSecurityConditionProviderTest extends TestCase
+class GlobalContextTaskSecurityConditionProviderTest extends TestCase
 {
-    public function testSupportsOnlyArticles(): void
+    public function testSupportsOnlyItsEntityInterface(): void
     {
-        $provider = new ArticleTaskSecurityConditionProvider();
+        $provider = new GlobalContextTaskSecurityConditionProvider(ArticleInterface::class, ArticleAdmin::SECURITY_CONTEXT);
 
         $this->assertTrue($provider->supports(ArticleInterface::class));
         $this->assertFalse($provider->supports(SnippetInterface::class));
     }
 
-    public function testCreateConditionUsesGlobalContext(): void
+    public function testCreateConditionUsesTheGlobalContext(): void
     {
-        $condition = (new ArticleTaskSecurityConditionProvider())->createCondition(ArticleInterface::class, 'article-uuid', 'en');
+        $provider = new GlobalContextTaskSecurityConditionProvider(SnippetInterface::class, SnippetAdmin::SECURITY_CONTEXT);
 
-        $this->assertSame(ArticleAdmin::SECURITY_CONTEXT, $condition->getSecurityContext());
+        $condition = $provider->createCondition(SnippetInterface::class, 'snippet-uuid', 'en');
+
+        $this->assertSame(SnippetAdmin::SECURITY_CONTEXT, $condition->getSecurityContext());
         $this->assertSame('en', $condition->getLocale());
         $this->assertNull($condition->getObjectType());
         $this->assertNull($condition->getObjectId());

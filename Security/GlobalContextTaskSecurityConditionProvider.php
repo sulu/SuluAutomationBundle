@@ -15,18 +15,25 @@ namespace Sulu\Bundle\AutomationBundle\Security;
 
 use Sulu\Bundle\AdminBundle\Admin\Admin;
 use Sulu\Component\Security\Authorization\SecurityCondition;
-use Sulu\Snippet\Domain\Model\SnippetInterface;
-use Sulu\Snippet\Infrastructure\Sulu\Admin\SnippetAdmin;
 
-class SnippetTaskSecurityConditionProvider implements TaskSecurityConditionProviderInterface
+/**
+ * An entity type that is secured by one security context for all its objects, like snippets and articles.
+ */
+class GlobalContextTaskSecurityConditionProvider implements TaskSecurityConditionProviderInterface
 {
+    public function __construct(
+        private readonly string $entityInterface,
+        private readonly string $securityContext,
+    ) {
+    }
+
     public function supports(string $entityClass): bool
     {
-        return SnippetInterface::class === $entityClass;
+        return $this->entityInterface === $entityClass;
     }
 
     public function createCondition(string $entityClass, string $entityId, string $locale): SecurityCondition
     {
-        return new SecurityCondition(SnippetAdmin::SECURITY_CONTEXT, $locale, null, null, Admin::SULU_ADMIN_SECURITY_SYSTEM);
+        return new SecurityCondition($this->securityContext, $locale, null, null, Admin::SULU_ADMIN_SECURITY_SYSTEM);
     }
 }

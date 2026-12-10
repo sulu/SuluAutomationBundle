@@ -16,8 +16,8 @@ namespace Sulu\Bundle\AutomationBundle\Security;
 use Sulu\Component\Security\Authorization\SecurityCondition;
 
 /**
- * Names the security context of an entity type the bundle does not know itself, so that a secured task handler can be
- * checked for it. Without a provider an entity type is refused.
+ * Names the security condition a secured task handler is checked against for an entity class. A class no provider
+ * supports is refused.
  */
 interface TaskSecurityConditionProviderInterface
 {
@@ -25,5 +25,9 @@ interface TaskSecurityConditionProviderInterface
 
     public function supports(string $entityClass): bool;
 
+    /**
+     * @throws \InvalidArgumentException when the entity does not exist any more, so that the leftover task of a deleted
+     *                                   entity can still be removed
+     */
     public function createCondition(string $entityClass, string $entityId, string $locale): SecurityCondition;
 }

@@ -20,9 +20,8 @@ use Prophecy\Prophecy\ObjectProphecy;
 use Sulu\Article\Domain\Model\ArticleInterface;
 use Sulu\Article\Infrastructure\Sulu\Admin\ArticleAdmin;
 use Sulu\Bundle\AutomationBundle\Exception\TaskPermissionDeniedException;
-use Sulu\Bundle\AutomationBundle\Security\ArticleTaskSecurityConditionProvider;
+use Sulu\Bundle\AutomationBundle\Security\GlobalContextTaskSecurityConditionProvider;
 use Sulu\Bundle\AutomationBundle\Security\PageTaskSecurityConditionProvider;
-use Sulu\Bundle\AutomationBundle\Security\SnippetTaskSecurityConditionProvider;
 use Sulu\Bundle\AutomationBundle\Security\TaskPermissionChecker;
 use Sulu\Bundle\AutomationBundle\Security\TaskSecurityConditionProviderInterface;
 use Sulu\Bundle\AutomationBundle\TaskHandler\ArticlePublishTaskHandler;
@@ -190,6 +189,34 @@ class TaskPermissionCheckerTest extends TestCase
         $this->securityChecker->checkPermission(Argument::cetera())->shouldNotBeCalled();
 
         $this->checker->checkCurrentUserForRemoval('publish', PageInterface::class, 'gone', 'en');
+
+        $this->addToAssertionCount(1);
+    }
+
+    public function testRemovalOfTaskOfEntityThatIsGoneIsNotCheckedForAProvider(): void
+    {
+        $this->taskHandlerFactory->create('custom')->willReturn($this->createCustomHandler());
+        $provider = new class implements TaskSecurityConditionProviderInterface {
+            public function supports(string $entityClass): bool
+            {
+                return 'Custom\\Entity' === $entityClass;
+            }
+
+            public function createCondition(string $entityClass, string $entityId, string $locale): SecurityCondition
+            {
+                throw new \InvalidArgumentException('The entity is gone.');
+            }
+        };
+        $checker = new TaskPermissionChecker(
+            $this->securityChecker->reveal(),
+            $this->accessControlManager->reveal(),
+            $this->userRepository->reveal(),
+            $this->taskHandlerFactory->reveal(),
+            [$provider],
+        );
+        $this->securityChecker->checkPermission(Argument::cetera())->shouldNotBeCalled();
+
+        $checker->checkCurrentUserForRemoval('custom', 'Custom\\Entity', 'gone', 'en');
 
         $this->addToAssertionCount(1);
     }
@@ -384,8 +411,8 @@ class TaskPermissionCheckerTest extends TestCase
     {
         return [
             new PageTaskSecurityConditionProvider($this->pageRepository->reveal()),
-            new SnippetTaskSecurityConditionProvider(),
-            new ArticleTaskSecurityConditionProvider(),
+            new GlobalContextTaskSecurityConditionProvider(SnippetInterface::class, SnippetAdmin::SECURITY_CONTEXT),
+            new GlobalContextTaskSecurityConditionProvider(ArticleInterface::class, ArticleAdmin::SECURITY_CONTEXT),
         ];
     }
 

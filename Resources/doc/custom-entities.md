@@ -24,5 +24,8 @@ final class ProductTaskSecurityConditionProvider implements TaskSecurityConditio
 }
 ```
 
+`createCondition()` throws an `\InvalidArgumentException` when the entity does not exist any more. A leftover task of a
+deleted entity can then still be removed.
+
 The handler itself implements `SecuredAutomationTaskHandlerInterface` and is tagged `task.handler`. The condition is
 used when a task is scheduled, deleted and run.
