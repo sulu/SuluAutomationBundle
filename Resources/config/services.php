@@ -19,6 +19,9 @@ use Sulu\Bundle\AutomationBundle\Events\Events;
 use Sulu\Bundle\AutomationBundle\EventSubscriber\PHPTaskEventSubscriber;
 use Sulu\Bundle\AutomationBundle\EventSubscriber\TaskPermissionSubscriber;
 use Sulu\Bundle\AutomationBundle\Metadata\FormMetadataLoader;
+use Sulu\Bundle\AutomationBundle\Security\ArticleTaskSecurityConditionProvider;
+use Sulu\Bundle\AutomationBundle\Security\PageTaskSecurityConditionProvider;
+use Sulu\Bundle\AutomationBundle\Security\SnippetTaskSecurityConditionProvider;
 use Sulu\Bundle\AutomationBundle\Security\TaskPermissionChecker;
 use Sulu\Bundle\AutomationBundle\Security\TaskSecurityConditionProviderInterface;
 use Sulu\Bundle\AutomationBundle\Serializer\TaskSerializerSubscriber;
@@ -63,10 +66,19 @@ return static function(ContainerConfigurator $container) {
             service('sulu_security.security_checker')->nullOnInvalid(),
             service('sulu_security.access_control_manager'),
             service('sulu_security.user_repository'),
-            service('sulu_page.page_repository'),
             service('task.handler.factory'),
             tagged_iterator(TaskSecurityConditionProviderInterface::TAG),
         ]);
+
+    $services->set('sulu_automation.page_task_security_condition_provider', PageTaskSecurityConditionProvider::class)
+        ->args([service('sulu_page.page_repository')])
+        ->tag(TaskSecurityConditionProviderInterface::TAG);
+
+    $services->set('sulu_automation.snippet_task_security_condition_provider', SnippetTaskSecurityConditionProvider::class)
+        ->tag(TaskSecurityConditionProviderInterface::TAG);
+
+    $services->set('sulu_automation.article_task_security_condition_provider', ArticleTaskSecurityConditionProvider::class)
+        ->tag(TaskSecurityConditionProviderInterface::TAG);
 
     $services->set('sulu_automation.task_permission_subscriber', TaskPermissionSubscriber::class)
         ->args([

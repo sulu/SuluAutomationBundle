@@ -13,9 +13,6 @@ declare(strict_types=1);
 
 namespace Sulu\Bundle\AutomationBundle\Security;
 
-use Sulu\Article\Domain\Model\ArticleInterface;
-use Sulu\Article\Infrastructure\Sulu\Admin\ArticleAdmin;
-use Sulu\Bundle\AdminBundle\Admin\Admin;
 use Sulu\Bundle\AutomationBundle\Exception\TaskPermissionDeniedException;
 use Sulu\Bundle\AutomationBundle\TaskHandler\SecuredAutomationTaskHandlerInterface;
 use Sulu\Component\Security\Authentication\UserInterface;
@@ -24,11 +21,6 @@ use Sulu\Component\Security\Authorization\AccessControl\AccessControlManagerInte
 use Sulu\Component\Security\Authorization\SecurityCheckerInterface;
 use Sulu\Component\Security\Authorization\SecurityCondition;
 use Sulu\Page\Domain\Exception\PageNotFoundException;
-use Sulu\Page\Domain\Model\Page;
-use Sulu\Page\Domain\Model\PageInterface;
-use Sulu\Page\Domain\Repository\PageRepositoryInterface;
-use Sulu\Snippet\Domain\Model\SnippetInterface;
-use Sulu\Snippet\Infrastructure\Sulu\Admin\SnippetAdmin;
 use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 use Task\Handler\TaskHandlerFactoryInterface;
 use Task\Handler\TaskHandlerNotExistsException;
@@ -42,10 +34,9 @@ class TaskPermissionChecker
         private ?SecurityCheckerInterface $securityChecker,
         private AccessControlManagerInterface $accessControlManager,
         private UserRepositoryInterface $userRepository,
-        private PageRepositoryInterface $pageRepository,
         private TaskHandlerFactoryInterface $taskHandlerFactory,
         /** @var iterable<TaskSecurityConditionProviderInterface> */
-        private iterable $conditionProviders = [],
+        private iterable $conditionProviders,
     ) {
     }
 
@@ -148,24 +139,6 @@ class TaskPermissionChecker
     {
         if (!$handler->supports($entityClass)) {
             throw new \InvalidArgumentException(\sprintf('Task handler "%s" does not support "%s".', $handler::class, $entityClass));
-        }
-
-        if (PageInterface::class === $entityClass) {
-            return new SecurityCondition(
-                $this->pageRepository->getOneBy(['uuid' => $entityId])->getSecurityContext(),
-                $locale,
-                Page::class,
-                $entityId,
-                Admin::SULU_ADMIN_SECURITY_SYSTEM,
-            );
-        }
-
-        if (SnippetInterface::class === $entityClass) {
-            return new SecurityCondition(SnippetAdmin::SECURITY_CONTEXT, $locale, null, null, Admin::SULU_ADMIN_SECURITY_SYSTEM);
-        }
-
-        if (ArticleInterface::class === $entityClass) {
-            return new SecurityCondition(ArticleAdmin::SECURITY_CONTEXT, $locale, null, null, Admin::SULU_ADMIN_SECURITY_SYSTEM);
         }
 
         foreach ($this->conditionProviders as $provider) {
