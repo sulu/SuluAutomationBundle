@@ -12,13 +12,14 @@
   "sulu_automation.publish_at_date": "Requested publish date",
   "sulu_automation.publish_at_date_info": "Once the request is approved, the content is published at this date.",
   "sulu_automation.publish_on": "Publish on {date}",
+  "sulu_automation.bypass_publish_on": "Bypass review and publish on {date}",
   "sulu_automation.publish_automatically": "Publish automatically",
   "sulu_automation.publish_scheduled": "Scheduled to publish on {date}",
   "sulu_activity.description.pages.publish_scheduled": "{userFullName} has scheduled the publication of the page \"{resourceTitle}\"",
   "sulu_activity.description.articles.publish_scheduled": "{userFullName} has scheduled the publication of the article \"{resourceTitle}\"",
   "sulu_activity.description.snippets.publish_scheduled": "{userFullName} has scheduled the publication of the snippet \"{resourceTitle}\"",
   "sulu_automation.publish_at": "Publish at",
-  "sulu_automation.save_publish_at": "Save and publish at",
+  "sulu_automation.schedule_publishing": "Schedule publishing…",
   "sulu_automation.publish_at_schedule": "Date and time",
   "sulu_automation.publish_at_required": "Choose the date to publish at, or switch off \"Publish automatically\"."
 }

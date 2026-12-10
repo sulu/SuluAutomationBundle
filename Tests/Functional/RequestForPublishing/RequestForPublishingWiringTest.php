@@ -15,6 +15,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Sulu\Bundle\AdminBundle\Metadata\FormMetadata\FormMetadata;
 use Sulu\Bundle\AdminBundle\Metadata\FormMetadata\XmlFormMetadataLoader;
 use Sulu\Bundle\AutomationBundle\RequestForPublishing\PublishAtAction;
+use Sulu\Bundle\AutomationBundle\RequestForPublishing\PublishAtBypassAction;
 use Sulu\Bundle\AutomationBundle\RequestForPublishing\PublishAtRequestDataValidator;
 use Sulu\Bundle\AutomationBundle\RequestForPublishing\PublishAtResourceResolver;
 use Sulu\Bundle\TestBundle\Testing\SuluTestCase;
@@ -32,6 +33,7 @@ class RequestForPublishingWiringTest extends SuluTestCase
         $registry = $this->getContainer()->get(WorkflowTransitionRequestActionRegistryInterface::class);
 
         $this->assertInstanceOf(PublishAtAction::class, $registry->get('publish_at'));
+        $this->assertInstanceOf(PublishAtBypassAction::class, $registry->get('bypass_publish_at'));
     }
 
     public function testTheFormOfTheRequestCarriesTheDateNextToTheMessage(): void

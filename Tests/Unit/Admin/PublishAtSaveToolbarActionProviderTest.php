@@ -47,36 +47,25 @@ class PublishAtSaveToolbarActionProviderTest extends TestCase
     {
         $toolbarActions = $this->createProvider()->getToolbarActions($contentRichEntityClass);
 
-        $this->assertCount(2, $toolbarActions);
+        $this->assertCount(1, $toolbarActions);
 
-        [$saveAndPublishAt, $publishAt] = $toolbarActions;
-        $this->assertInstanceOf(SaveAndCreateToolbarAction::class, $saveAndPublishAt);
-        $this->assertInstanceOf(SaveAndCreateToolbarAction::class, $publishAt);
+        $toolbarAction = $toolbarActions[0];
+        $this->assertInstanceOf(SaveAndCreateToolbarAction::class, $toolbarAction);
 
-        $this->assertSame('sulu_automation.save_publish_at', $saveAndPublishAt->getOptions()['label']);
-        $this->assertSame('sulu_automation.publish_at', $publishAt->getOptions()['label']);
-
-        foreach ([$saveAndPublishAt, $publishAt] as $toolbarAction) {
-            $options = $toolbarAction->getOptions();
-            $this->assertSame('sulu_admin.save_and_create', $toolbarAction->getType());
-            $this->assertSame('sulu_automation.publish_at', $options['title']);
-            $this->assertSame('tasks', $options['resourceKey']);
-            $this->assertSame(['entityClass' => $entityInterface], $options['parameters']);
-            $this->assertSame('entityId', $options['idParameter']);
-            $this->assertSame($handlerClass, $options['data']['handlerClass']);
-            $this->assertSame('live', $options['permission']);
-            $this->assertSame('sulu_automation_publish_at', $options['formKey']);
-            $this->assertTrue($options['data']['replacePlanned']);
-            $this->assertSame('schedule', $options['publishDateField']);
-        }
-
-        $this->assertSame('(!_permissions || _permissions.edit)', $saveAndPublishAt->getOptions()['visible_condition']);
-        $this->assertArrayNotHasKey('save', $saveAndPublishAt->getOptions());
-        $this->assertSame('save_publish', $saveAndPublishAt->getOptions()['after']);
-
-        $this->assertArrayNotHasKey('visible_condition', $publishAt->getOptions(), 'Publishing needs no right to edit.');
-        $this->assertFalse($publishAt->getOptions()['save']);
-        $this->assertSame('publish', $publishAt->getOptions()['after']);
+        $options = $toolbarAction->getOptions();
+        $this->assertSame('sulu_admin.save_and_create', $toolbarAction->getType());
+        $this->assertSame('sulu_automation.schedule_publishing', $options['label']);
+        $this->assertSame('sulu_automation.publish_at', $options['title']);
+        $this->assertSame('tasks', $options['resourceKey']);
+        $this->assertSame(['entityClass' => $entityInterface], $options['parameters']);
+        $this->assertSame('entityId', $options['idParameter']);
+        $this->assertSame($handlerClass, $options['data']['handlerClass']);
+        $this->assertSame('live', $options['permission']);
+        $this->assertSame('sulu_automation_publish_at', $options['formKey']);
+        $this->assertTrue($options['data']['replacePlanned']);
+        $this->assertSame('schedule', $options['publishDateField']);
+        $this->assertSame('(!_permissions || _permissions.edit)', $options['visible_condition']);
+        $this->assertArrayNotHasKey('save', $options);
     }
 
     /**

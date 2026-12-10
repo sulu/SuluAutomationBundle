@@ -27,27 +27,21 @@ class PublishAtSaveToolbarActionSerializationTest extends SuluTestCase
         $securityChecker->method('hasPermission')->willReturn(true);
 
         $toolbarActions = (new PublishAtSaveToolbarActionProvider($securityChecker))->getToolbarActions(Page::class);
-        $this->assertCount(2, $toolbarActions);
+        $this->assertCount(1, $toolbarActions);
 
-        $serialize = fn (int $index) => \json_decode(
-            $this->getContainer()->get('jms_serializer')->serialize($toolbarActions[$index], 'json'),
+        /** @var array{type: string, options: array<string, mixed>} $scheduleAction */
+        $scheduleAction = \json_decode(
+            $this->getContainer()->get('jms_serializer')->serialize($toolbarActions[0], 'json'),
             true,
             512,
             \JSON_THROW_ON_ERROR
         );
 
-        /** @var array{type: string, options: array<string, mixed>} $saveAndPublishAt */
-        $saveAndPublishAt = $serialize(0);
-        /** @var array{type: string, options: array<string, mixed>} $publishAt */
-        $publishAt = $serialize(1);
-
-        $this->assertSame('sulu_admin.save_and_create', $saveAndPublishAt['type']);
-        $this->assertSame('Save and publish at', $saveAndPublishAt['options']['label']);
-        $this->assertSame('Publish at', $saveAndPublishAt['options']['title']);
-        $this->assertSame('sulu_automation_publish_at', $saveAndPublishAt['options']['formKey']);
-        $this->assertSame('(!_permissions || _permissions.edit)', $saveAndPublishAt['options']['visible_condition']);
-        $this->assertSame('Publish at', $publishAt['options']['label']);
-        $this->assertFalse($publishAt['options']['save']);
-        $this->assertSame('schedule', $publishAt['options']['publishDateField']);
+        $this->assertSame('sulu_admin.save_and_create', $scheduleAction['type']);
+        $this->assertSame('Schedule publishing…', $scheduleAction['options']['label']);
+        $this->assertSame('Publish at', $scheduleAction['options']['title']);
+        $this->assertSame('sulu_automation_publish_at', $scheduleAction['options']['formKey']);
+        $this->assertSame('(!_permissions || _permissions.edit)', $scheduleAction['options']['visible_condition']);
+        $this->assertSame('schedule', $scheduleAction['options']['publishDateField']);
     }
 }

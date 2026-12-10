@@ -21,6 +21,7 @@ use Sulu\Bundle\AutomationBundle\EventSubscriber\PHPTaskEventSubscriber;
 use Sulu\Bundle\AutomationBundle\EventSubscriber\TaskPermissionSubscriber;
 use Sulu\Bundle\AutomationBundle\Metadata\FormMetadataLoader;
 use Sulu\Bundle\AutomationBundle\RequestForPublishing\PublishAtAction;
+use Sulu\Bundle\AutomationBundle\RequestForPublishing\PublishAtBypassAction;
 use Sulu\Bundle\AutomationBundle\RequestForPublishing\PublishAtPreValidationChecker;
 use Sulu\Bundle\AutomationBundle\RequestForPublishing\PublishAtRequestDataValidator;
 use Sulu\Bundle\AutomationBundle\RequestForPublishing\PublishAtResourceResolver;
@@ -199,6 +200,20 @@ return static function(ContainerConfigurator $container) {
     $services->set('sulu_automation.request_for_publishing.targets', PublishAtTargets::class);
 
     $services->set('sulu_automation.request_for_publishing.publish_at_action', PublishAtAction::class)
+        ->args([
+            service('sulu_automation.request_for_publishing.targets'),
+            service('sulu_automation.tasks.manager'),
+            service('sulu.repository.task'),
+            service('sulu_automation.task_permission_checker'),
+            service('sulu_content.workflow_transition_request_status_resolver'),
+            service('request_stack'),
+            service('sulu_activity.domain_event_collector'),
+            service('sulu_automation.request_for_publishing.resource_resolver'),
+        ])
+        ->tag('sulu_content.workflow_transition_request_action')
+        ->tag('sulu.context', ['context' => 'admin']);
+
+    $services->set('sulu_automation.request_for_publishing.publish_at_bypass_action', PublishAtBypassAction::class)
         ->args([
             service('sulu_automation.request_for_publishing.targets'),
             service('sulu_automation.tasks.manager'),
