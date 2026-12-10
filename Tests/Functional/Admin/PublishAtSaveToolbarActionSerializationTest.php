@@ -38,7 +38,7 @@ class PublishAtSaveToolbarActionSerializationTest extends SuluTestCase
         );
 
         $this->assertSame('sulu_admin.save_and_create', $scheduleAction['type']);
-        $this->assertSame('Schedule publishing...', $scheduleAction['options']['label']);
+        $this->assertSame('Schedule publishing…', $scheduleAction['options']['label']);
         $this->assertSame('Publish at', $scheduleAction['options']['title']);
         $this->assertSame('sulu_automation_publish_at', $scheduleAction['options']['formKey']);
         $this->assertSame('(!_permissions || _permissions.edit)', $scheduleAction['options']['visible_condition']);

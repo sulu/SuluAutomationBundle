@@ -23,8 +23,8 @@ use Sulu\Page\Domain\Model\PageInterface;
 use Sulu\Snippet\Domain\Model\SnippetInterface;
 
 /**
- * Adds "Schedule publishing..." to the save dropdown. It saves the draft first, then opens the date dialog. The core
- * hides it while a request for publishing is open.
+ * Adds the entry for scheduling a publish to the save dropdown. It opens the date dialog, then saves the draft and
+ * plans the task. The core hides it while a request for publishing is open.
  */
 final class PublishAtSaveToolbarActionProvider implements SaveToolbarActionProviderInterface
 {

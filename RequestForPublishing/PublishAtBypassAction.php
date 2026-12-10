@@ -15,9 +15,8 @@ use Sulu\Content\Domain\Model\WorkflowTransitionRequest\WorkflowTransitionReques
 use Sulu\Content\Domain\Value\WorkflowTransitionRequest\WorkflowTransitionRequestStatusEnum;
 
 /**
- * The way to publish at a date while the request is not approved yet. A request with a future date replaces the plain
- * publish, so without this action nobody with the live permission could bypass the review. The task settles the
- * request as bypassed when it publishes.
+ * Schedules the publish of a request that is not approved yet. The core hides its own bypass once the request names a
+ * future date, so this is the bypass for that case.
  *
  * @internal
  *
