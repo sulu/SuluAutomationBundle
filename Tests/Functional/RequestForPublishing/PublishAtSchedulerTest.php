@@ -40,7 +40,8 @@ class PublishAtSchedulerTest extends SuluTestCase
 
     public function testApprovingARequestWithAPassedDatePublishesThePage(): void
     {
-        [$pageId, $requestId] = $this->submitRequest('-1 hour');
+        [$pageId, $requestId] = $this->submitRequest('+1 hour');
+        $this->letTheDatePass($requestId);
 
         $this->approve($requestId);
 
@@ -50,7 +51,8 @@ class PublishAtSchedulerTest extends SuluTestCase
     public function testALastCheckPassingAfterAPassedDatePublishesThePage(): void
     {
         SwitchableCheck::$refuses = true;
-        [$pageId, $requestId] = $this->submitRequest('-1 hour');
+        [$pageId, $requestId] = $this->submitRequest('+1 hour');
+        $this->letTheDatePass($requestId);
         $this->approve($requestId);
 
         $this->retryCheck($requestId);
@@ -71,6 +73,31 @@ class PublishAtSchedulerTest extends SuluTestCase
         $this->assertCount(1, $tasks);
         $request = self::getEntityManager()->find(WorkflowTransitionRequest::class, $requestId);
         $this->assertSame($tasks[0]->getId(), $request?->getData()[PublishAtAction::TASK_ID_KEY] ?? null);
+    }
+
+    public function testASubmitWithAPassedDateIsRefused(): void
+    {
+        $page = $this->createPage($this->client, ['title' => 'Seo Title'], 'request_for_review');
+        $requestId = $page['activeWorkflowTransitionRequest']['id'] ?? '';
+
+        $this->client->jsonRequest('POST', '/admin/api/workflow-transition-requests/' . $requestId . '.json?action=submit', [
+            'publishAutomatically' => true,
+            'publishAt' => (new \DateTimeImmutable('-1 hour'))->format('Y-m-d\TH:i:s'),
+        ]);
+
+        $this->assertHttpStatusCode(400, $this->client->getResponse());
+        $this->assertNotSame('review', $this->getWorkflowPlace($page['id']));
+    }
+
+    /**
+     * The date was in the future when the request was submitted, and the approval came later.
+     */
+    private function letTheDatePass(string $requestId): void
+    {
+        $request = self::getEntityManager()->find(WorkflowTransitionRequest::class, $requestId);
+        $this->assertNotNull($request);
+        $request->setData([...$request->getData(), 'publishAt' => (new \DateTimeImmutable('-1 hour'))->format('Y-m-d\TH:i:s')]);
+        self::getEntityManager()->flush();
     }
 
     /**

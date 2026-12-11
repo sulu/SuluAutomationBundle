@@ -46,6 +46,11 @@
                 <title>sulu_automation.publish_at_date</title>
                 <info_text>sulu_automation.publish_at_date_info</info_text>
             </meta>
+
+            <params>
+                <!-- Greys out past days and marks an earlier value in the form. Needs a core with the min param of the date picker, older ones ignore it. -->
+                <param name="min" value="now"/>
+            </params>
         </property>
     </properties>
 </form>
