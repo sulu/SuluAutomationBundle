@@ -2,7 +2,7 @@
 
 ## Request for publishing
 
-The form of a request has a switch "Publish automatically" and a "Requested publish date", which is required while the switch is on. A date that is not in the future is refused when the request is submitted.
+The form of a request has a switch "Publish automatically" and a "Requested publish date", which is required while the switch is on. A date that is not in the future is refused when the request is submitted. The date picker of the form disables past days and marks an earlier value, when the core supports the `min` param of the date field.
 
 * Once the request is approved, the publish is scheduled for that date, for the user who gives the last approval or runs the last check, and only if that user has the permission `live`. A check that runs on a messenger worker has no user, so it schedules and publishes nothing.
 * Until the date the content can only be published through the task.
