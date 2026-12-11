@@ -20,7 +20,10 @@ use Prophecy\Prophecy\ObjectProphecy;
 use Sulu\Article\Domain\Model\ArticleInterface;
 use Sulu\Article\Infrastructure\Sulu\Admin\ArticleAdmin;
 use Sulu\Bundle\AutomationBundle\Exception\TaskPermissionDeniedException;
+use Sulu\Bundle\AutomationBundle\Security\GlobalContextTaskSecurityConditionProvider;
+use Sulu\Bundle\AutomationBundle\Security\PageTaskSecurityConditionProvider;
 use Sulu\Bundle\AutomationBundle\Security\TaskPermissionChecker;
+use Sulu\Bundle\AutomationBundle\Security\TaskSecurityConditionProviderInterface;
 use Sulu\Bundle\AutomationBundle\TaskHandler\ArticlePublishTaskHandler;
 use Sulu\Bundle\AutomationBundle\TaskHandler\PagePublishTaskHandler;
 use Sulu\Bundle\AutomationBundle\TaskHandler\SnippetPublishTaskHandler;
@@ -87,8 +90,8 @@ class TaskPermissionCheckerTest extends TestCase
             $this->securityChecker->reveal(),
             $this->accessControlManager->reveal(),
             $this->userRepository->reveal(),
-            $this->pageRepository->reveal(),
             $this->taskHandlerFactory->reveal(),
+            $this->providers(),
         );
     }
 
@@ -190,6 +193,34 @@ class TaskPermissionCheckerTest extends TestCase
         $this->addToAssertionCount(1);
     }
 
+    public function testRemovalOfTaskOfEntityThatIsGoneIsNotCheckedForAProvider(): void
+    {
+        $this->taskHandlerFactory->create('custom')->willReturn($this->createCustomHandler());
+        $provider = new class implements TaskSecurityConditionProviderInterface {
+            public function supports(string $entityClass): bool
+            {
+                return 'Custom\\Entity' === $entityClass;
+            }
+
+            public function createCondition(string $entityClass, string $entityId, string $locale): SecurityCondition
+            {
+                throw new \InvalidArgumentException('The entity is gone.');
+            }
+        };
+        $checker = new TaskPermissionChecker(
+            $this->securityChecker->reveal(),
+            $this->accessControlManager->reveal(),
+            $this->userRepository->reveal(),
+            $this->taskHandlerFactory->reveal(),
+            [$provider],
+        );
+        $this->securityChecker->checkPermission(Argument::cetera())->shouldNotBeCalled();
+
+        $checker->checkCurrentUserForRemoval('custom', 'Custom\\Entity', 'gone', 'en');
+
+        $this->addToAssertionCount(1);
+    }
+
     public function testRemovalOfTaskWithHandlerOfAnotherEntityIsNotChecked(): void
     {
         $this->securityChecker->checkPermission(Argument::cetera())->shouldNotBeCalled();
@@ -248,8 +279,8 @@ class TaskPermissionCheckerTest extends TestCase
             null,
             $this->accessControlManager->reveal(),
             $this->userRepository->reveal(),
-            $this->pageRepository->reveal(),
             $this->taskHandlerFactory->reveal(),
+            $this->providers(),
         );
 
         $this->assertTrue($checker->isCurrentUserAllowed(new RemoveHandler(), SnippetInterface::class, 'snippet-uuid', 'en'));
@@ -345,5 +376,76 @@ class TaskPermissionCheckerTest extends TestCase
         $this->expectException(TaskPermissionDeniedException::class);
 
         $this->checker->checkUser(5, 'snippet', SnippetInterface::class, 'snippet-uuid', 'en');
+    }
+
+    public function testCheckCurrentUserOfEntityTypeOfProvider(): void
+    {
+        $this->taskHandlerFactory->create('custom')->willReturn($this->createCustomHandler());
+
+        $checker = $this->createCheckerWithProvider();
+
+        $this->securityChecker->checkPermission(
+            Argument::that(static fn (SecurityCondition $condition): bool => 'sulu.custom' === $condition->getSecurityContext()
+                && 'de' === $condition->getLocale()
+                && 'custom-id' === $condition->getObjectId()),
+            PermissionTypes::LIVE,
+        )->shouldBeCalled();
+
+        $checker->checkCurrentUser('custom', 'Custom\\Entity', 'custom-id', 'de');
+    }
+
+    public function testCheckCurrentUserOfEntityTypeWithoutProviderIsDenied(): void
+    {
+        $this->taskHandlerFactory->create('custom')->willReturn($this->createCustomHandler());
+
+        $this->securityChecker->checkPermission(Argument::cetera())->shouldNotBeCalled();
+        $this->expectException(AccessDeniedException::class);
+
+        $this->checker->checkCurrentUser('custom', 'Custom\\Entity', 'custom-id', 'de');
+    }
+
+    /**
+     * @return TaskSecurityConditionProviderInterface[]
+     */
+    private function providers(): array
+    {
+        return [
+            new PageTaskSecurityConditionProvider($this->pageRepository->reveal()),
+            new GlobalContextTaskSecurityConditionProvider(SnippetInterface::class, SnippetAdmin::SECURITY_CONTEXT),
+            new GlobalContextTaskSecurityConditionProvider(ArticleInterface::class, ArticleAdmin::SECURITY_CONTEXT),
+        ];
+    }
+
+    private function createCustomHandler(): ArticlePublishTaskHandler
+    {
+        return new class($this->prophesize(MessageBusInterface::class)->reveal()) extends ArticlePublishTaskHandler {
+            public function supports(string $entityClass): bool
+            {
+                return 'Custom\\Entity' === $entityClass;
+            }
+        };
+    }
+
+    private function createCheckerWithProvider(): TaskPermissionChecker
+    {
+        $provider = new class implements TaskSecurityConditionProviderInterface {
+            public function supports(string $entityClass): bool
+            {
+                return 'Custom\\Entity' === $entityClass;
+            }
+
+            public function createCondition(string $entityClass, string $entityId, string $locale): SecurityCondition
+            {
+                return new SecurityCondition('sulu.custom', $locale, null, $entityId);
+            }
+        };
+
+        return new TaskPermissionChecker(
+            $this->securityChecker->reveal(),
+            $this->accessControlManager->reveal(),
+            $this->userRepository->reveal(),
+            $this->taskHandlerFactory->reveal(),
+            [$provider],
+        );
     }
 }
