@@ -21,6 +21,8 @@ use Sulu\Page\Domain\Repository\PageRepositoryInterface;
 
 /**
  * A page is secured by the context of its webspace and by its own access control.
+ *
+ * @internal
  */
 class PageTaskSecurityConditionProvider implements TaskSecurityConditionProviderInterface
 {

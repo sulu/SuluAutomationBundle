@@ -18,6 +18,8 @@ use Sulu\Component\Security\Authorization\SecurityCondition;
 
 /**
  * An entity type that is secured by one security context for all its objects, like snippets and articles.
+ *
+ * @internal
  */
 class GlobalContextTaskSecurityConditionProvider implements TaskSecurityConditionProviderInterface
 {
