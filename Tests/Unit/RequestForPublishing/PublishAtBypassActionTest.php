@@ -40,7 +40,7 @@ class PublishAtBypassActionTest extends TestCase
         $action = $this->createAction();
 
         $this->assertSame('bypass_publish_at', PublishAtBypassAction::getKey());
-        $this->assertSame('sulu_automation.bypass_publish_on', $action->getLabel());
+        $this->assertSame('sulu_automation.bypass_schedule_publishing', $action->getLabel());
         $this->assertSame(PermissionTypes::LIVE, $action->getPermission());
     }
 
