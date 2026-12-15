@@ -12,7 +12,7 @@
   "sulu_automation.publish_at_date": "Gewünschtes Veröffentlichungsdatum",
   "sulu_automation.publish_at_date_info": "Sobald die Anfrage genehmigt ist, wird der Inhalt zu diesem Zeitpunkt veröffentlicht.",
   "sulu_automation.schedule_publishing_action": "Veröffentlichung planen",
-  "sulu_automation.bypass_schedule_publishing": "{isReviewer, select, yes {Veröffentlichung planen} other {Review umgehen und Veröffentlichung planen}}",
+  "sulu_automation.bypass_schedule_publishing_action": "{isReviewer, select, yes {Veröffentlichung planen} other {Review umgehen und Veröffentlichung planen}}",
   "sulu_automation.publish_automatically": "Automatisch publizieren",
   "sulu_automation.publish_scheduled": "Veröffentlichung geplant für {date}",
   "sulu_activity.description.pages.publish_scheduled": "{userFullName} hat die Veröffentlichung der Seite \"{resourceTitle}\" geplant",
