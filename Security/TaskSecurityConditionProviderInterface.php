@@ -16,8 +16,8 @@ namespace Sulu\Bundle\AutomationBundle\Security;
 use Sulu\Component\Security\Authorization\SecurityCondition;
 
 /**
- * Names the security condition a secured task handler is checked against for an entity class. A class no provider
- * supports is refused.
+ * Names the security condition a secured task handler is checked against for an entity class. When a task is scheduled
+ * or run, a class no provider supports is refused.
  */
 interface TaskSecurityConditionProviderInterface
 {

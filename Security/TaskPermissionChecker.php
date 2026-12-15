@@ -20,7 +20,6 @@ use Sulu\Component\Security\Authentication\UserRepositoryInterface;
 use Sulu\Component\Security\Authorization\AccessControl\AccessControlManagerInterface;
 use Sulu\Component\Security\Authorization\SecurityCheckerInterface;
 use Sulu\Component\Security\Authorization\SecurityCondition;
-use Sulu\Page\Domain\Exception\PageNotFoundException;
 use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 use Task\Handler\TaskHandlerFactoryInterface;
 use Task\Handler\TaskHandlerNotExistsException;
@@ -88,7 +87,7 @@ class TaskPermissionChecker
             }
 
             $condition = $this->createCondition($handler, $entityClass, $entityId, $locale);
-        } catch (PageNotFoundException|TaskHandlerNotExistsException|\InvalidArgumentException) {
+        } catch (TaskHandlerNotExistsException|\InvalidArgumentException) {
             // a leftover task of a deleted page, an unknown handler or a handler that does not fit its entity has
             // nothing to check against, but has to go
             return;

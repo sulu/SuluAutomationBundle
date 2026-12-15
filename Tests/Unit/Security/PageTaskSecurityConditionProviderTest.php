@@ -52,12 +52,12 @@ class PageTaskSecurityConditionProviderTest extends TestCase
         $this->assertSame(Admin::SULU_ADMIN_SECURITY_SYSTEM, $condition->getSystem());
     }
 
-    public function testCreateConditionOfMissingPageThrows(): void
+    public function testCreateConditionOfMissingPageThrowsInvalidArgument(): void
     {
         $pageRepository = $this->prophesize(PageRepositoryInterface::class);
         $pageRepository->getOneBy(['uuid' => 'missing'])->willThrow(new PageNotFoundException(['uuid' => 'missing']));
 
-        $this->expectException(PageNotFoundException::class);
+        $this->expectException(\InvalidArgumentException::class);
 
         (new PageTaskSecurityConditionProvider($pageRepository->reveal()))
             ->createCondition(PageInterface::class, 'missing', 'de');

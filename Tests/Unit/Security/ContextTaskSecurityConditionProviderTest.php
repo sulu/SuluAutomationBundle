@@ -17,15 +17,15 @@ use PHPUnit\Framework\TestCase;
 use Sulu\Article\Domain\Model\ArticleInterface;
 use Sulu\Article\Infrastructure\Sulu\Admin\ArticleAdmin;
 use Sulu\Bundle\AdminBundle\Admin\Admin;
-use Sulu\Bundle\AutomationBundle\Security\GlobalContextTaskSecurityConditionProvider;
+use Sulu\Bundle\AutomationBundle\Security\ContextTaskSecurityConditionProvider;
 use Sulu\Snippet\Domain\Model\SnippetInterface;
 use Sulu\Snippet\Infrastructure\Sulu\Admin\SnippetAdmin;
 
-class GlobalContextTaskSecurityConditionProviderTest extends TestCase
+class ContextTaskSecurityConditionProviderTest extends TestCase
 {
     public function testSupportsOnlyItsEntityInterface(): void
     {
-        $provider = new GlobalContextTaskSecurityConditionProvider(ArticleInterface::class, ArticleAdmin::SECURITY_CONTEXT);
+        $provider = new ContextTaskSecurityConditionProvider(ArticleInterface::class, ArticleAdmin::SECURITY_CONTEXT);
 
         $this->assertTrue($provider->supports(ArticleInterface::class));
         $this->assertFalse($provider->supports(SnippetInterface::class));
@@ -33,7 +33,7 @@ class GlobalContextTaskSecurityConditionProviderTest extends TestCase
 
     public function testCreateConditionUsesTheGlobalContext(): void
     {
-        $provider = new GlobalContextTaskSecurityConditionProvider(SnippetInterface::class, SnippetAdmin::SECURITY_CONTEXT);
+        $provider = new ContextTaskSecurityConditionProvider(SnippetInterface::class, SnippetAdmin::SECURITY_CONTEXT);
 
         $condition = $provider->createCondition(SnippetInterface::class, 'snippet-uuid', 'en');
 

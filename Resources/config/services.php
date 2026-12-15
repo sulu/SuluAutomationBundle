@@ -21,7 +21,7 @@ use Sulu\Bundle\AutomationBundle\Events\Events;
 use Sulu\Bundle\AutomationBundle\EventSubscriber\PHPTaskEventSubscriber;
 use Sulu\Bundle\AutomationBundle\EventSubscriber\TaskPermissionSubscriber;
 use Sulu\Bundle\AutomationBundle\Metadata\FormMetadataLoader;
-use Sulu\Bundle\AutomationBundle\Security\GlobalContextTaskSecurityConditionProvider;
+use Sulu\Bundle\AutomationBundle\Security\ContextTaskSecurityConditionProvider;
 use Sulu\Bundle\AutomationBundle\Security\PageTaskSecurityConditionProvider;
 use Sulu\Bundle\AutomationBundle\Security\TaskPermissionChecker;
 use Sulu\Bundle\AutomationBundle\Security\TaskSecurityConditionProviderInterface;
@@ -77,11 +77,11 @@ return static function(ContainerConfigurator $container) {
         ->args([service('sulu_page.page_repository')])
         ->tag(TaskSecurityConditionProviderInterface::TAG);
 
-    $services->set('sulu_automation.snippet_task_security_condition_provider', GlobalContextTaskSecurityConditionProvider::class)
+    $services->set('sulu_automation.snippet_task_security_condition_provider', ContextTaskSecurityConditionProvider::class)
         ->args([SnippetInterface::class, SnippetAdmin::SECURITY_CONTEXT])
         ->tag(TaskSecurityConditionProviderInterface::TAG);
 
-    $services->set('sulu_automation.article_task_security_condition_provider', GlobalContextTaskSecurityConditionProvider::class)
+    $services->set('sulu_automation.article_task_security_condition_provider', ContextTaskSecurityConditionProvider::class)
         ->args([ArticleInterface::class, ArticleAdmin::SECURITY_CONTEXT])
         ->tag(TaskSecurityConditionProviderInterface::TAG);
 

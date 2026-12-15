@@ -20,7 +20,7 @@ use Prophecy\Prophecy\ObjectProphecy;
 use Sulu\Article\Domain\Model\ArticleInterface;
 use Sulu\Article\Infrastructure\Sulu\Admin\ArticleAdmin;
 use Sulu\Bundle\AutomationBundle\Exception\TaskPermissionDeniedException;
-use Sulu\Bundle\AutomationBundle\Security\GlobalContextTaskSecurityConditionProvider;
+use Sulu\Bundle\AutomationBundle\Security\ContextTaskSecurityConditionProvider;
 use Sulu\Bundle\AutomationBundle\Security\PageTaskSecurityConditionProvider;
 use Sulu\Bundle\AutomationBundle\Security\TaskPermissionChecker;
 use Sulu\Bundle\AutomationBundle\Security\TaskSecurityConditionProviderInterface;
@@ -193,10 +193,21 @@ class TaskPermissionCheckerTest extends TestCase
         $this->addToAssertionCount(1);
     }
 
+    public function testCheckCurrentUserOfDeletedPageIsDenied(): void
+    {
+        $this->pageRepository->getOneBy(['uuid' => 'gone'])->willThrow(new PageNotFoundException(['uuid' => 'gone']));
+
+        $this->expectException(AccessDeniedException::class);
+
+        $this->checker->checkCurrentUser('publish', PageInterface::class, 'gone', 'en');
+    }
+
     public function testRemovalOfTaskOfEntityThatIsGoneIsNotCheckedForAProvider(): void
     {
         $this->taskHandlerFactory->create('custom')->willReturn($this->createCustomHandler());
         $provider = new class implements TaskSecurityConditionProviderInterface {
+            public int $calls = 0;
+
             public function supports(string $entityClass): bool
             {
                 return 'Custom\\Entity' === $entityClass;
@@ -204,6 +215,8 @@ class TaskPermissionCheckerTest extends TestCase
 
             public function createCondition(string $entityClass, string $entityId, string $locale): SecurityCondition
             {
+                ++$this->calls;
+
                 throw new \InvalidArgumentException('The entity is gone.');
             }
         };
@@ -218,7 +231,7 @@ class TaskPermissionCheckerTest extends TestCase
 
         $checker->checkCurrentUserForRemoval('custom', 'Custom\\Entity', 'gone', 'en');
 
-        $this->addToAssertionCount(1);
+        $this->assertSame(1, $provider->calls);
     }
 
     public function testRemovalOfTaskWithHandlerOfAnotherEntityIsNotChecked(): void
@@ -411,8 +424,8 @@ class TaskPermissionCheckerTest extends TestCase
     {
         return [
             new PageTaskSecurityConditionProvider($this->pageRepository->reveal()),
-            new GlobalContextTaskSecurityConditionProvider(SnippetInterface::class, SnippetAdmin::SECURITY_CONTEXT),
-            new GlobalContextTaskSecurityConditionProvider(ArticleInterface::class, ArticleAdmin::SECURITY_CONTEXT),
+            new ContextTaskSecurityConditionProvider(SnippetInterface::class, SnippetAdmin::SECURITY_CONTEXT),
+            new ContextTaskSecurityConditionProvider(ArticleInterface::class, ArticleAdmin::SECURITY_CONTEXT),
         ];
     }
 

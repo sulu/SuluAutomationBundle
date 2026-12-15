@@ -21,7 +21,7 @@ use Sulu\Component\Security\Authorization\SecurityCondition;
  *
  * @internal
  */
-class GlobalContextTaskSecurityConditionProvider implements TaskSecurityConditionProviderInterface
+class ContextTaskSecurityConditionProvider implements TaskSecurityConditionProviderInterface
 {
     public function __construct(
         private readonly string $entityInterface,
