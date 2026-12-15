@@ -11,8 +11,6 @@
 
 namespace Symfony\Component\DependencyInjection\Loader\Configurator;
 
-use Sulu\Article\Domain\Model\ArticleInterface;
-use Sulu\Article\Infrastructure\Sulu\Admin\ArticleAdmin;
 use Sulu\Bundle\AutomationBundle\Admin\AutomationAdmin;
 use Sulu\Bundle\AutomationBundle\Admin\View\AutomationViewBuilderFactory;
 use Sulu\Bundle\AutomationBundle\Admin\View\AutomationViewBuilderFactoryInterface;
@@ -21,8 +19,6 @@ use Sulu\Bundle\AutomationBundle\Events\Events;
 use Sulu\Bundle\AutomationBundle\EventSubscriber\PHPTaskEventSubscriber;
 use Sulu\Bundle\AutomationBundle\EventSubscriber\TaskPermissionSubscriber;
 use Sulu\Bundle\AutomationBundle\Metadata\FormMetadataLoader;
-use Sulu\Bundle\AutomationBundle\Security\ContextTaskSecurityConditionProvider;
-use Sulu\Bundle\AutomationBundle\Security\PageTaskSecurityConditionProvider;
 use Sulu\Bundle\AutomationBundle\Security\TaskPermissionChecker;
 use Sulu\Bundle\AutomationBundle\Security\TaskSecurityConditionProviderInterface;
 use Sulu\Bundle\AutomationBundle\Serializer\TaskSerializerSubscriber;
@@ -34,8 +30,6 @@ use Sulu\Bundle\AutomationBundle\TaskHandler\SnippetPublishTaskHandler;
 use Sulu\Bundle\AutomationBundle\TaskHandler\SnippetUnpublishTaskHandler;
 use Sulu\Bundle\AutomationBundle\Tasks\Manager\TaskManager;
 use Sulu\Bundle\AutomationBundle\Tasks\Scheduler\TaskScheduler;
-use Sulu\Snippet\Domain\Model\SnippetInterface;
-use Sulu\Snippet\Infrastructure\Sulu\Admin\SnippetAdmin;
 
 return static function(ContainerConfigurator $container) {
     $services = $container->services();
@@ -69,21 +63,10 @@ return static function(ContainerConfigurator $container) {
             service('sulu_security.security_checker')->nullOnInvalid(),
             service('sulu_security.access_control_manager'),
             service('sulu_security.user_repository'),
+            service('sulu_page.page_repository'),
             service('task.handler.factory'),
             tagged_iterator(TaskSecurityConditionProviderInterface::TAG),
         ]);
-
-    $services->set('sulu_automation.page_task_security_condition_provider', PageTaskSecurityConditionProvider::class)
-        ->args([service('sulu_page.page_repository')])
-        ->tag(TaskSecurityConditionProviderInterface::TAG);
-
-    $services->set('sulu_automation.snippet_task_security_condition_provider', ContextTaskSecurityConditionProvider::class)
-        ->args([SnippetInterface::class, SnippetAdmin::SECURITY_CONTEXT])
-        ->tag(TaskSecurityConditionProviderInterface::TAG);
-
-    $services->set('sulu_automation.article_task_security_condition_provider', ContextTaskSecurityConditionProvider::class)
-        ->args([ArticleInterface::class, ArticleAdmin::SECURITY_CONTEXT])
-        ->tag(TaskSecurityConditionProviderInterface::TAG);
 
     $services->set('sulu_automation.task_permission_subscriber', TaskPermissionSubscriber::class)
         ->args([

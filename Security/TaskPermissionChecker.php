@@ -13,6 +13,8 @@ declare(strict_types=1);
 
 namespace Sulu\Bundle\AutomationBundle\Security;
 
+use Sulu\Article\Domain\Model\ArticleInterface;
+use Sulu\Article\Infrastructure\Sulu\Admin\ArticleAdmin;
 use Sulu\Bundle\AutomationBundle\Exception\TaskPermissionDeniedException;
 use Sulu\Bundle\AutomationBundle\TaskHandler\SecuredAutomationTaskHandlerInterface;
 use Sulu\Component\Security\Authentication\UserInterface;
@@ -20,6 +22,9 @@ use Sulu\Component\Security\Authentication\UserRepositoryInterface;
 use Sulu\Component\Security\Authorization\AccessControl\AccessControlManagerInterface;
 use Sulu\Component\Security\Authorization\SecurityCheckerInterface;
 use Sulu\Component\Security\Authorization\SecurityCondition;
+use Sulu\Page\Domain\Repository\PageRepositoryInterface;
+use Sulu\Snippet\Domain\Model\SnippetInterface;
+use Sulu\Snippet\Infrastructure\Sulu\Admin\SnippetAdmin;
 use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 use Task\Handler\TaskHandlerFactoryInterface;
 use Task\Handler\TaskHandlerNotExistsException;
@@ -29,14 +34,27 @@ use Task\Handler\TaskHandlerNotExistsException;
  */
 class TaskPermissionChecker
 {
+    /**
+     * @var TaskSecurityConditionProviderInterface[]
+     */
+    private array $builtInProviders;
+
+    /**
+     * @param iterable<TaskSecurityConditionProviderInterface> $conditionProviders for entity types of other bundles
+     */
     public function __construct(
         private ?SecurityCheckerInterface $securityChecker,
         private AccessControlManagerInterface $accessControlManager,
         private UserRepositoryInterface $userRepository,
+        PageRepositoryInterface $pageRepository,
         private TaskHandlerFactoryInterface $taskHandlerFactory,
-        /** @var iterable<TaskSecurityConditionProviderInterface> */
-        private iterable $conditionProviders,
+        private iterable $conditionProviders = [],
     ) {
+        $this->builtInProviders = [
+            new PageTaskSecurityConditionProvider($pageRepository),
+            new ContextTaskSecurityConditionProvider(SnippetInterface::class, SnippetAdmin::SECURITY_CONTEXT),
+            new ContextTaskSecurityConditionProvider(ArticleInterface::class, ArticleAdmin::SECURITY_CONTEXT),
+        ];
     }
 
     public function isCurrentUserAllowed(object $handler, string $entityClass, string $entityId, string $locale): bool
@@ -140,12 +158,21 @@ class TaskPermissionChecker
             throw new \InvalidArgumentException(\sprintf('Task handler "%s" does not support "%s".', $handler::class, $entityClass));
         }
 
-        foreach ($this->conditionProviders as $provider) {
+        foreach ($this->providers() as $provider) {
             if ($provider->supports($entityClass)) {
                 return $provider->createCondition($entityClass, $entityId, $locale);
             }
         }
 
         throw new \InvalidArgumentException(\sprintf('No security context known for "%s".', $entityClass));
+    }
+
+    /**
+     * @return \Generator<TaskSecurityConditionProviderInterface>
+     */
+    private function providers(): \Generator
+    {
+        yield from $this->builtInProviders;
+        yield from $this->conditionProviders;
     }
 }

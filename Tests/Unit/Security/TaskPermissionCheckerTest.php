@@ -20,8 +20,6 @@ use Prophecy\Prophecy\ObjectProphecy;
 use Sulu\Article\Domain\Model\ArticleInterface;
 use Sulu\Article\Infrastructure\Sulu\Admin\ArticleAdmin;
 use Sulu\Bundle\AutomationBundle\Exception\TaskPermissionDeniedException;
-use Sulu\Bundle\AutomationBundle\Security\ContextTaskSecurityConditionProvider;
-use Sulu\Bundle\AutomationBundle\Security\PageTaskSecurityConditionProvider;
 use Sulu\Bundle\AutomationBundle\Security\TaskPermissionChecker;
 use Sulu\Bundle\AutomationBundle\Security\TaskSecurityConditionProviderInterface;
 use Sulu\Bundle\AutomationBundle\TaskHandler\ArticlePublishTaskHandler;
@@ -90,8 +88,8 @@ class TaskPermissionCheckerTest extends TestCase
             $this->securityChecker->reveal(),
             $this->accessControlManager->reveal(),
             $this->userRepository->reveal(),
+            $this->pageRepository->reveal(),
             $this->taskHandlerFactory->reveal(),
-            $this->providers(),
         );
     }
 
@@ -224,6 +222,7 @@ class TaskPermissionCheckerTest extends TestCase
             $this->securityChecker->reveal(),
             $this->accessControlManager->reveal(),
             $this->userRepository->reveal(),
+            $this->pageRepository->reveal(),
             $this->taskHandlerFactory->reveal(),
             [$provider],
         );
@@ -292,8 +291,8 @@ class TaskPermissionCheckerTest extends TestCase
             null,
             $this->accessControlManager->reveal(),
             $this->userRepository->reveal(),
+            $this->pageRepository->reveal(),
             $this->taskHandlerFactory->reveal(),
-            $this->providers(),
         );
 
         $this->assertTrue($checker->isCurrentUserAllowed(new RemoveHandler(), SnippetInterface::class, 'snippet-uuid', 'en'));
@@ -417,18 +416,6 @@ class TaskPermissionCheckerTest extends TestCase
         $this->checker->checkCurrentUser('custom', 'Custom\\Entity', 'custom-id', 'de');
     }
 
-    /**
-     * @return TaskSecurityConditionProviderInterface[]
-     */
-    private function providers(): array
-    {
-        return [
-            new PageTaskSecurityConditionProvider($this->pageRepository->reveal()),
-            new ContextTaskSecurityConditionProvider(SnippetInterface::class, SnippetAdmin::SECURITY_CONTEXT),
-            new ContextTaskSecurityConditionProvider(ArticleInterface::class, ArticleAdmin::SECURITY_CONTEXT),
-        ];
-    }
-
     private function createCustomHandler(): ArticlePublishTaskHandler
     {
         return new class($this->prophesize(MessageBusInterface::class)->reveal()) extends ArticlePublishTaskHandler {
@@ -457,6 +444,7 @@ class TaskPermissionCheckerTest extends TestCase
             $this->securityChecker->reveal(),
             $this->accessControlManager->reveal(),
             $this->userRepository->reveal(),
+            $this->pageRepository->reveal(),
             $this->taskHandlerFactory->reveal(),
             [$provider],
         );
