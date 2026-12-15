@@ -46,20 +46,13 @@ class PublishAtActionTest extends TestCase
         $action = $this->createAction();
 
         $this->assertSame('publish_at', PublishAtAction::getKey());
-        $this->assertSame('sulu_automation.publish_on', $action->getLabel());
+        $this->assertSame('sulu_automation.schedule_publishing', $action->getLabel());
         $this->assertSame(PermissionTypes::LIVE, $action->getPermission());
     }
 
-    public function testLabelNamesTheDate(): void
+    public function testLabelHasNoParameters(): void
     {
-        $request = $this->createRequest(data: ['publishAutomatically' => true, 'publishAt' => '2026-11-25T10:00:00+01:00']);
-
-        $this->assertSame(['date' => '25.11.2026 10:00'], $this->createAction()->getLabelParameters($request));
-    }
-
-    public function testLabelHasNoParametersWithoutADate(): void
-    {
-        $this->assertSame([], $this->createAction()->getLabelParameters($this->createRequest(data: [])));
+        $this->assertSame([], $this->createAction()->getLabelParameters($this->createRequest()));
     }
 
     public function testReplacesThePublishWhileTheDateLiesAhead(): void

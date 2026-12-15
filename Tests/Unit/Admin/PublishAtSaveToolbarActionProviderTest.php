@@ -54,7 +54,7 @@ class PublishAtSaveToolbarActionProviderTest extends TestCase
 
         $options = $toolbarAction->getOptions();
         $this->assertSame('sulu_admin.save_and_create', $toolbarAction->getType());
-        $this->assertSame('sulu_automation.schedule_publishing', $options['label']);
+        $this->assertSame('sulu_automation.schedule_publishing_action', $options['label']);
         $this->assertSame('sulu_automation.publish_at', $options['title']);
         $this->assertSame('tasks', $options['resourceKey']);
         $this->assertSame(['entityClass' => $entityInterface], $options['parameters']);

@@ -58,7 +58,7 @@ final class PublishAtSaveToolbarActionProvider implements SaveToolbarActionProvi
     private function createEntry(string $handlerClass, string $entityInterface): SaveAndCreateToolbarAction
     {
         return new SaveAndCreateToolbarAction(
-            label: 'sulu_automation.schedule_publishing',
+            label: 'sulu_automation.schedule_publishing_action',
             title: 'sulu_automation.publish_at',
             formKey: 'sulu_automation_publish_at',
             resourceKey: 'tasks',
