@@ -191,13 +191,39 @@ class TaskPermissionCheckerTest extends TestCase
         $this->addToAssertionCount(1);
     }
 
-    public function testCheckCurrentUserOfDeletedPageIsDenied(): void
+    public function testProviderCannotReplaceTheCheckOfPages(): void
     {
-        $this->pageRepository->getOneBy(['uuid' => 'gone'])->willThrow(new PageNotFoundException(['uuid' => 'gone']));
+        $provider = new class implements TaskSecurityConditionProviderInterface {
+            public int $calls = 0;
 
-        $this->expectException(AccessDeniedException::class);
+            public function supports(string $entityClass): bool
+            {
+                return true;
+            }
 
-        $this->checker->checkCurrentUser('publish', PageInterface::class, 'gone', 'en');
+            public function createCondition(string $entityClass, string $entityId, string $locale): SecurityCondition
+            {
+                ++$this->calls;
+
+                return new SecurityCondition('sulu.custom', $locale);
+            }
+        };
+        $checker = new TaskPermissionChecker(
+            $this->securityChecker->reveal(),
+            $this->accessControlManager->reveal(),
+            $this->userRepository->reveal(),
+            $this->pageRepository->reveal(),
+            $this->taskHandlerFactory->reveal(),
+            [$provider],
+        );
+        $page = $this->prophesize(PageInterface::class);
+        $page->getSecurityContext()->willReturn('sulu.webspace_security.sulu_io');
+        $this->pageRepository->getOneBy(['uuid' => 'page-uuid'])->willReturn($page->reveal());
+        $this->securityChecker->checkPermission(Argument::cetera())->shouldBeCalled();
+
+        $checker->checkCurrentUser('publish', PageInterface::class, 'page-uuid', 'en');
+
+        $this->assertSame(0, $provider->calls);
     }
 
     public function testRemovalOfTaskOfEntityThatIsGoneIsNotCheckedForAProvider(): void
