@@ -46,7 +46,7 @@ class PublishAtActionTest extends TestCase
         $action = $this->createAction();
 
         $this->assertSame('publish_at', PublishAtAction::getKey());
-        $this->assertSame('sulu_automation.schedule_publishing_action', $action->getLabel());
+        $this->assertSame('sulu_automation.schedule_publishing', $action->getLabel());
         $this->assertSame(PermissionTypes::LIVE, $action->getPermission());
     }
 

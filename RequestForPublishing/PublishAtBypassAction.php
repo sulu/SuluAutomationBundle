@@ -33,7 +33,7 @@ class PublishAtBypassAction extends PublishAtAction
 
     public function getLabel(): string
     {
-        return 'sulu_automation.bypass_schedule_publishing_action';
+        return 'sulu_automation.bypass_schedule_publishing';
     }
 
     public function getStatusMessage(WorkflowTransitionRequest $request): ?array

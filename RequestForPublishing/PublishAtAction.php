@@ -64,7 +64,7 @@ class PublishAtAction implements WorkflowTransitionRequestActionInterface
 
     public function getLabel(): string
     {
-        return 'sulu_automation.schedule_publishing_action';
+        return 'sulu_automation.schedule_publishing';
     }
 
     public function getLabelParameters(WorkflowTransitionRequest $request): array
