@@ -19,7 +19,6 @@ use Sulu\Content\Domain\Model\WorkflowTransitionRequest\WorkflowTransitionReques
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 use Symfony\Component\Security\Core\User\UserInterface;
-use Task\Handler\TaskHandlerFactoryInterface;
 
 /**
  * Once a request is approved, schedules its publish for the logged-in user, or publishes at once when the date has
@@ -30,8 +29,7 @@ final class PublishAtScheduler
     public function __construct(
         private readonly PublishAtAction $action,
         private readonly TokenStorageInterface $tokenStorage,
-        private readonly PublishAtTargets $targets,
-        private readonly TaskHandlerFactoryInterface $handlerFactory,
+        private readonly PublishAtPublisher $publisher,
         private readonly EntityManagerInterface $entityManager,
     ) {
     }
@@ -74,9 +72,7 @@ final class PublishAtScheduler
     private function publishNow(WorkflowTransitionRequest $request, SuluUserInterface $user): void
     {
         try {
-            $this->handlerFactory
-                ->create($this->targets->getHandlerClass($request->getResourceKey()))
-                ->handle(['id' => $request->getResourceId(), 'locale' => $request->getLocale(), 'userId' => $user->getId()]);
+            $this->publisher->publish($request, $user);
         } catch (AccessDeniedException|WorkflowTransitionRequestPreValidationFailedException) {
             // @ignoreException a refusal, the approval stands and the plain publish stays
         }
