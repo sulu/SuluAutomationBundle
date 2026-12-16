@@ -12,6 +12,7 @@
 namespace Sulu\Bundle\AutomationBundle\DependencyInjection;
 
 use Sulu\Bundle\AutomationBundle\Exception\TaskNotFoundException;
+use Sulu\Bundle\AutomationBundle\Security\TaskSecurityConditionProviderInterface;
 use Sulu\Bundle\PersistenceBundle\DependencyInjection\PersistenceExtensionTrait;
 use Symfony\Component\Config\FileLocator;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
@@ -104,6 +105,9 @@ class SuluAutomationExtension extends Extension implements PrependExtensionInter
 
         $loader = new PhpFileLoader($container, new FileLocator(__DIR__ . '/../Resources/config'));
         $loader->load('services.php');
+
+        $container->registerForAutoconfiguration(TaskSecurityConditionProviderInterface::class)
+            ->addTag(TaskSecurityConditionProviderInterface::TAG);
 
         $this->configurePersistence($config['objects'], $container);
     }

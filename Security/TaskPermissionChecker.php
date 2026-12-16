@@ -38,12 +38,16 @@ use Task\Handler\TaskHandlerNotExistsException;
  */
 class TaskPermissionChecker
 {
+    /**
+     * @param iterable<TaskSecurityConditionProviderInterface> $conditionProviders for the entity types of other bundles
+     */
     public function __construct(
         private ?SecurityCheckerInterface $securityChecker,
         private AccessControlManagerInterface $accessControlManager,
         private UserRepositoryInterface $userRepository,
         private PageRepositoryInterface $pageRepository,
         private TaskHandlerFactoryInterface $taskHandlerFactory,
+        private iterable $conditionProviders = [],
     ) {
     }
 
@@ -164,6 +168,12 @@ class TaskPermissionChecker
 
         if (ArticleInterface::class === $entityClass) {
             return new SecurityCondition(ArticleAdmin::SECURITY_CONTEXT, $locale, null, null, Admin::SULU_ADMIN_SECURITY_SYSTEM);
+        }
+
+        foreach ($this->conditionProviders as $provider) {
+            if ($provider->supports($entityClass)) {
+                return $provider->createCondition($entityClass, $entityId, $locale);
+            }
         }
 
         throw new \InvalidArgumentException(\sprintf('No security context known for "%s".', $entityClass));
