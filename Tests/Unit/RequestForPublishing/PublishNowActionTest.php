@@ -93,6 +93,24 @@ class PublishNowActionTest extends TestCase
         );
     }
 
+    public function testExecuteRestoresTheDataWhenThePublishIsRefused(): void
+    {
+        $request = $this->createRequest();
+        $handler = $this->prophesize(TaskHandlerInterface::class);
+        $handler->handle(Argument::any())->willThrow(new AccessDeniedException());
+
+        try {
+            $this->createAction(handler: $handler->reveal())->execute($request);
+            $this->fail('The refused publish must be rethrown.');
+        } catch (AccessDeniedException) {
+        }
+
+        $this->assertSame(
+            ['publishAutomatically' => true, 'publishAt' => '2026-12-01T10:00:00+00:00', 'publishAtTaskId' => 'task-1'],
+            $request->getData(),
+        );
+    }
+
     public function testExecuteRefusesWithoutALoggedInUser(): void
     {
         $handler = $this->prophesize(TaskHandlerInterface::class);

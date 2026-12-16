@@ -98,8 +98,15 @@ class PublishNowAction implements WorkflowTransitionRequestActionInterface
         }
 
         // The date takes the publish over while the toggle is on. The task id stays, so the canceller finds the task.
-        $request->setData([...$request->getData(), PublishAtAction::TOGGLE_KEY => false]);
+        $data = $request->getData();
+        $request->setData([...$data, PublishAtAction::TOGGLE_KEY => false]);
 
-        $this->publisher->publish($request, $user);
+        try {
+            $this->publisher->publish($request, $user);
+        } catch (\Throwable $exception) {
+            $request->setData($data);
+
+            throw $exception;
+        }
     }
 }
