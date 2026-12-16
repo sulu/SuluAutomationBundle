@@ -18,6 +18,7 @@ use Prophecy\Argument;
 use Prophecy\PhpUnit\ProphecyTrait;
 use Sulu\Bundle\ActivityBundle\Application\Collector\DomainEventCollectorInterface;
 use Sulu\Bundle\AutomationBundle\RequestForPublishing\PublishAtAction;
+use Sulu\Bundle\AutomationBundle\RequestForPublishing\PublishAtPublisher;
 use Sulu\Bundle\AutomationBundle\RequestForPublishing\PublishAtResourceResolver;
 use Sulu\Bundle\AutomationBundle\RequestForPublishing\PublishAtScheduler;
 use Sulu\Bundle\AutomationBundle\RequestForPublishing\PublishAtTargets;
@@ -219,8 +220,7 @@ class PublishAtSchedulerTest extends TestCase
         return new PublishAtScheduler(
             $wrapped ? $action->reveal() : $action,
             $tokenStorage->reveal(),
-            new PublishAtTargets(),
-            $handlerFactory->reveal(),
+            new PublishAtPublisher(new PublishAtTargets(), $handlerFactory->reveal()),
             $this->prophesize(EntityManagerInterface::class)->reveal(),
         );
     }

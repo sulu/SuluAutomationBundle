@@ -23,11 +23,13 @@ use Sulu\Bundle\AutomationBundle\Metadata\FormMetadataLoader;
 use Sulu\Bundle\AutomationBundle\RequestForPublishing\PublishAtAction;
 use Sulu\Bundle\AutomationBundle\RequestForPublishing\PublishAtBypassAction;
 use Sulu\Bundle\AutomationBundle\RequestForPublishing\PublishAtPreValidationChecker;
+use Sulu\Bundle\AutomationBundle\RequestForPublishing\PublishAtPublisher;
 use Sulu\Bundle\AutomationBundle\RequestForPublishing\PublishAtRequestDataValidator;
 use Sulu\Bundle\AutomationBundle\RequestForPublishing\PublishAtResourceResolver;
 use Sulu\Bundle\AutomationBundle\RequestForPublishing\PublishAtScheduler;
 use Sulu\Bundle\AutomationBundle\RequestForPublishing\PublishAtTargets;
 use Sulu\Bundle\AutomationBundle\RequestForPublishing\PublishAtTaskCanceller;
+use Sulu\Bundle\AutomationBundle\RequestForPublishing\PublishNowAction;
 use Sulu\Bundle\AutomationBundle\Security\TaskPermissionChecker;
 use Sulu\Bundle\AutomationBundle\Serializer\TaskSerializerSubscriber;
 use Sulu\Bundle\AutomationBundle\TaskHandler\ArticlePublishTaskHandler;
@@ -227,6 +229,22 @@ return static function(ContainerConfigurator $container) {
         ->tag('sulu_content.workflow_transition_request_action')
         ->tag('sulu.context', ['context' => 'admin']);
 
+    $services->set('sulu_automation.request_for_publishing.publish_now_action', PublishNowAction::class)
+        ->args([
+            service('sulu_automation.request_for_publishing.targets'),
+            service('sulu_content.workflow_transition_request_status_resolver'),
+            service('security.token_storage'),
+            service('sulu_automation.request_for_publishing.publisher'),
+        ])
+        ->tag('sulu_content.workflow_transition_request_action')
+        ->tag('sulu.context', ['context' => 'admin']);
+
+    $services->set('sulu_automation.request_for_publishing.publisher', PublishAtPublisher::class)
+        ->args([
+            service('sulu_automation.request_for_publishing.targets'),
+            service('task.handler.factory'),
+        ]);
+
     $services->set('sulu_automation.request_for_publishing.resource_resolver', PublishAtResourceResolver::class)
         ->args([
             service('sulu_page.page_repository')->nullOnInvalid(),
@@ -250,8 +268,7 @@ return static function(ContainerConfigurator $container) {
         ->args([
             service('sulu_automation.request_for_publishing.publish_at_action'),
             service('security.token_storage'),
-            service('sulu_automation.request_for_publishing.targets'),
-            service('task.handler.factory'),
+            service('sulu_automation.request_for_publishing.publisher'),
             service('doctrine.orm.entity_manager'),
         ])
         ->tag('kernel.event_listener', ['event' => WorkflowTransitionRequestActionEvent::class])
