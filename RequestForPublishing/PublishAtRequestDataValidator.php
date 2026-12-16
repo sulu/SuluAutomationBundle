@@ -17,6 +17,8 @@ use Sulu\Content\Domain\Exception\InvalidWorkflowTransitionRequestDataException;
 /**
  * With the switch on, a missing or past date would schedule nothing and the requester would not learn it.
  * The approval is different: a date that has passed by then publishes at once.
+ *
+ * @internal
  */
 final class PublishAtRequestDataValidator
 {
