@@ -13,6 +13,7 @@ declare(strict_types=1);
 
 namespace Sulu\Bundle\AutomationBundle\Tests\Unit\Security;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Prophecy\Argument;
 use Prophecy\PhpUnit\ProphecyTrait;
@@ -21,6 +22,7 @@ use Sulu\Article\Domain\Model\ArticleInterface;
 use Sulu\Article\Infrastructure\Sulu\Admin\ArticleAdmin;
 use Sulu\Bundle\AutomationBundle\Exception\TaskPermissionDeniedException;
 use Sulu\Bundle\AutomationBundle\Security\TaskPermissionChecker;
+use Sulu\Bundle\AutomationBundle\Security\TaskSecurityConditionProviderInterface;
 use Sulu\Bundle\AutomationBundle\TaskHandler\ArticlePublishTaskHandler;
 use Sulu\Bundle\AutomationBundle\TaskHandler\PagePublishTaskHandler;
 use Sulu\Bundle\AutomationBundle\TaskHandler\SnippetPublishTaskHandler;
@@ -190,6 +192,126 @@ class TaskPermissionCheckerTest extends TestCase
         $this->addToAssertionCount(1);
     }
 
+    #[DataProvider('provideBuiltInEntities')]
+    public function testProviderCannotReplaceTheCheckOfPagesSnippetsAndArticles(string $handlerName, string $entityClass): void
+    {
+        $provider = new class implements TaskSecurityConditionProviderInterface {
+            public int $supportsCalls = 0;
+
+            public function supports(string $entityClass): bool
+            {
+                ++$this->supportsCalls;
+
+                return true;
+            }
+
+            public function createCondition(string $entityClass, string $entityId, string $locale): SecurityCondition
+            {
+                return new SecurityCondition('sulu.custom', $locale);
+            }
+        };
+        $checker = new TaskPermissionChecker(
+            $this->securityChecker->reveal(),
+            $this->accessControlManager->reveal(),
+            $this->userRepository->reveal(),
+            $this->pageRepository->reveal(),
+            $this->taskHandlerFactory->reveal(),
+            [$provider],
+        );
+        $page = $this->prophesize(PageInterface::class);
+        $page->getSecurityContext()->willReturn('sulu.webspaces.example');
+        $this->pageRepository->getOneBy(['uuid' => 'entity-id'])->willReturn($page->reveal());
+        $this->securityChecker->checkPermission(Argument::cetera())->shouldBeCalled();
+
+        $checker->checkCurrentUser($handlerName, $entityClass, 'entity-id', 'en');
+
+        $this->assertSame(0, $provider->supportsCalls);
+    }
+
+    /**
+     * @return iterable<string, array{string, class-string}>
+     */
+    public static function provideBuiltInEntities(): iterable
+    {
+        yield 'page' => ['publish', PageInterface::class];
+        yield 'snippet' => ['snippet', SnippetInterface::class];
+        yield 'article' => ['article', ArticleInterface::class];
+    }
+
+    public function testTheProviderThatSupportsTheEntityTypeNamesTheCondition(): void
+    {
+        $this->taskHandlerFactory->create('custom')->willReturn($this->createCustomHandler());
+        $first = new class implements TaskSecurityConditionProviderInterface {
+            public function supports(string $entityClass): bool
+            {
+                return 'Other\\Entity' === $entityClass;
+            }
+
+            public function createCondition(string $entityClass, string $entityId, string $locale): SecurityCondition
+            {
+                return new SecurityCondition('sulu.first', $locale);
+            }
+        };
+        $second = new class implements TaskSecurityConditionProviderInterface {
+            public function supports(string $entityClass): bool
+            {
+                return 'Custom\\Entity' === $entityClass;
+            }
+
+            public function createCondition(string $entityClass, string $entityId, string $locale): SecurityCondition
+            {
+                return new SecurityCondition('sulu.second', $locale);
+            }
+        };
+        $checker = new TaskPermissionChecker(
+            $this->securityChecker->reveal(),
+            $this->accessControlManager->reveal(),
+            $this->userRepository->reveal(),
+            $this->pageRepository->reveal(),
+            $this->taskHandlerFactory->reveal(),
+            [$first, $second],
+        );
+        $this->securityChecker->checkPermission(
+            Argument::that(static fn (SecurityCondition $condition): bool => 'sulu.second' === $condition->getSecurityContext()),
+            PermissionTypes::LIVE,
+        )->shouldBeCalled();
+
+        $checker->checkCurrentUser('custom', 'Custom\\Entity', 'custom-id', 'en');
+    }
+
+    public function testRemovalOfTaskOfEntityThatIsGoneIsNotCheckedForAProvider(): void
+    {
+        $this->taskHandlerFactory->create('custom')->willReturn($this->createCustomHandler());
+        $provider = new class implements TaskSecurityConditionProviderInterface {
+            public int $calls = 0;
+
+            public function supports(string $entityClass): bool
+            {
+                return 'Custom\\Entity' === $entityClass;
+            }
+
+            public function createCondition(string $entityClass, string $entityId, string $locale): SecurityCondition
+            {
+                ++$this->calls;
+
+                throw new \InvalidArgumentException('The entity is gone.');
+            }
+        };
+        $checker = new TaskPermissionChecker(
+            $this->securityChecker->reveal(),
+            $this->accessControlManager->reveal(),
+            $this->userRepository->reveal(),
+            $this->pageRepository->reveal(),
+            $this->taskHandlerFactory->reveal(),
+            [$provider],
+        );
+        $this->securityChecker->checkPermission(Argument::cetera())->shouldNotBeCalled();
+
+        $checker->checkCurrentUserForRemoval('custom', 'Custom\\Entity', 'gone', 'en');
+
+        $this->assertSame(1, $provider->calls);
+    }
+
     public function testRemovalOfTaskWithHandlerOfAnotherEntityIsNotChecked(): void
     {
         $this->securityChecker->checkPermission(Argument::cetera())->shouldNotBeCalled();
@@ -345,5 +467,65 @@ class TaskPermissionCheckerTest extends TestCase
         $this->expectException(TaskPermissionDeniedException::class);
 
         $this->checker->checkUser(5, 'snippet', SnippetInterface::class, 'snippet-uuid', 'en');
+    }
+
+    public function testCheckCurrentUserOfEntityTypeOfProvider(): void
+    {
+        $this->taskHandlerFactory->create('custom')->willReturn($this->createCustomHandler());
+
+        $checker = $this->createCheckerWithProvider();
+
+        $this->securityChecker->checkPermission(
+            Argument::that(static fn (SecurityCondition $condition): bool => 'sulu.custom' === $condition->getSecurityContext()
+                && 'de' === $condition->getLocale()
+                && 'custom-id' === $condition->getObjectId()),
+            PermissionTypes::LIVE,
+        )->shouldBeCalled();
+
+        $checker->checkCurrentUser('custom', 'Custom\\Entity', 'custom-id', 'de');
+    }
+
+    public function testCheckCurrentUserOfEntityTypeWithoutProviderIsDenied(): void
+    {
+        $this->taskHandlerFactory->create('custom')->willReturn($this->createCustomHandler());
+
+        $this->securityChecker->checkPermission(Argument::cetera())->shouldNotBeCalled();
+        $this->expectException(AccessDeniedException::class);
+
+        $this->checker->checkCurrentUser('custom', 'Custom\\Entity', 'custom-id', 'de');
+    }
+
+    private function createCustomHandler(): ArticlePublishTaskHandler
+    {
+        return new class($this->prophesize(MessageBusInterface::class)->reveal()) extends ArticlePublishTaskHandler {
+            public function supports(string $entityClass): bool
+            {
+                return 'Custom\\Entity' === $entityClass;
+            }
+        };
+    }
+
+    private function createCheckerWithProvider(): TaskPermissionChecker
+    {
+        $provider = new class implements TaskSecurityConditionProviderInterface {
+            public function supports(string $entityClass): bool
+            {
+                return 'Custom\\Entity' === $entityClass;
+            }
+
+            public function createCondition(string $entityClass, string $entityId, string $locale): SecurityCondition
+            {
+                return new SecurityCondition('sulu.custom', $locale, null, $entityId);
+            }
+        };
+
+        return new TaskPermissionChecker(
+            $this->securityChecker->reveal(),
+            $this->accessControlManager->reveal(),
+            $this->userRepository->reveal(),
+            $this->pageRepository->reveal(),
+            $this->taskHandlerFactory->reveal(),
+            [$provider],
+        );
     }
 }

@@ -31,6 +31,7 @@ use Sulu\Bundle\AutomationBundle\RequestForPublishing\PublishAtTargets;
 use Sulu\Bundle\AutomationBundle\RequestForPublishing\PublishAtTaskCanceller;
 use Sulu\Bundle\AutomationBundle\RequestForPublishing\PublishNowAction;
 use Sulu\Bundle\AutomationBundle\Security\TaskPermissionChecker;
+use Sulu\Bundle\AutomationBundle\Security\TaskSecurityConditionProviderInterface;
 use Sulu\Bundle\AutomationBundle\Serializer\TaskSerializerSubscriber;
 use Sulu\Bundle\AutomationBundle\TaskHandler\ArticlePublishTaskHandler;
 use Sulu\Bundle\AutomationBundle\TaskHandler\ArticleUnpublishTaskHandler;
@@ -81,6 +82,7 @@ return static function(ContainerConfigurator $container) {
             service('sulu_security.user_repository'),
             service('sulu_page.page_repository'),
             service('task.handler.factory'),
+            tagged_iterator(TaskSecurityConditionProviderInterface::TAG),
         ]);
 
     $services->set('sulu_automation.task_permission_subscriber', TaskPermissionSubscriber::class)
